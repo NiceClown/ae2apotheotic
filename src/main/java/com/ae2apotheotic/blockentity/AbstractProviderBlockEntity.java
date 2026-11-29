@@ -27,6 +27,7 @@ import appeng.helpers.patternprovider.PatternContainer;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
+import com.ae2apotheotic.block.ProviderBlock;
 import com.ae2apotheotic.menu.ProviderMenu;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -162,17 +163,21 @@ public abstract class AbstractProviderBlockEntity extends BlockEntity
         updatePatterns();
     }
 
-    /** Plays a machine sound, at most twice a second so big crafting jobs do not spam it. */
-    protected void playSoundThrottled(BlockPos at, SoundEvent sound, float volume, float pitch) {
+    /**
+     * Plays a machine sound at most twice a second so big crafting jobs do not spam sound or particle packets.
+     * Returns {@code true} when the throttle window opened and callers may also emit matching craft particles.
+     */
+    protected boolean playSoundThrottled(BlockPos at, SoundEvent sound, float volume, float pitch) {
         if (level == null) {
-            return;
+            return false;
         }
         long now = level.getGameTime();
         if (now - lastSoundTick < 10) {
-            return;
+            return false;
         }
         lastSoundTick = now;
         level.playSound(null, at, sound, SoundSource.BLOCKS, volume, pitch);
+        return true;
     }
 
     protected final @Nullable List<GenericStack> fail(ProviderProblem problem) {
@@ -211,6 +216,7 @@ public abstract class AbstractProviderBlockEntity extends BlockEntity
         mainNode.create(level, worldPosition);
         onFirstServerTick();
         updatePatterns();
+        syncOnlineState();
     }
 
     @Override
@@ -425,7 +431,22 @@ public abstract class AbstractProviderBlockEntity extends BlockEntity
         return mainNode.getNode();
     }
 
+    private void syncOnlineState() {
+        if (level == null || level.isClientSide() || isRemoved()) {
+            return;
+        }
+        BlockState state = getBlockState();
+        if (!state.hasProperty(ProviderBlock.ONLINE)) {
+            return;
+        }
+        boolean online = mainNode.isActive();
+        if (state.getValue(ProviderBlock.ONLINE) != online) {
+            level.setBlock(worldPosition, state.setValue(ProviderBlock.ONLINE, online), Block.UPDATE_CLIENTS);
+        }
+    }
+
     private void onNodeStateChanged() {
+        syncOnlineState();
         if (mainNode.isActive() && !outputBuffer.isEmpty()) {
             mainNode.ifPresent((grid, node) -> grid.getTickManager().alertDevice(node));
         }
