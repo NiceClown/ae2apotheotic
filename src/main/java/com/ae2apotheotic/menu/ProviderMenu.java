@@ -1,5 +1,6 @@
 package com.ae2apotheotic.menu;
 
+import com.ae2apotheotic.ApotheoticConfig;
 import com.ae2apotheotic.blockentity.AbstractProviderBlockEntity;
 import com.ae2apotheotic.blockentity.InfusionProviderBlockEntity;
 import com.ae2apotheotic.blockentity.ProviderProblem;
@@ -29,7 +30,8 @@ public class ProviderMenu extends AbstractContainerMenu {
     public static final int D_PATTERNS = 2;
     private static final int D_XP_STORED = 3; // + 4
     private static final int D_XP_NEARBY = 5; // + 6
-    private static final int D_SIZE = 7;
+    private static final int D_XP_CAPACITY = 7; // + 8
+    private static final int D_SIZE = 9;
 
     private final @Nullable AbstractProviderBlockEntity provider;
     private final BlockPos pos;
@@ -68,6 +70,8 @@ public class ProviderMenu extends AbstractContainerMenu {
         addDataSlots(data);
         if (provider != null) {
             updateData();
+        } else if (infusion) {
+            setInt(D_XP_CAPACITY, ApotheoticConfig.xpBufferCapacity());
         }
     }
 
@@ -89,6 +93,7 @@ public class ProviderMenu extends AbstractContainerMenu {
         if (provider instanceof InfusionProviderBlockEntity inf) {
             setInt(D_XP_STORED, inf.getStoredXp());
             setInt(D_XP_NEARBY, inf.getNearbyXp());
+            setInt(D_XP_CAPACITY, ApotheoticConfig.xpBufferCapacity());
         }
     }
 
@@ -184,5 +189,9 @@ public class ProviderMenu extends AbstractContainerMenu {
 
     public int nearbyXp() {
         return getInt(D_XP_NEARBY);
+    }
+
+    public int xpCapacity() {
+        return getInt(D_XP_CAPACITY);
     }
 }
