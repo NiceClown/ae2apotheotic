@@ -32,9 +32,9 @@ An addon for **Applied Energistics 2** that connects AE2 autocrafting directly t
 
 | Block | Visual Style | Capacity | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Apotheotic Pattern Encoder** | Industrial AE2 terminal chassis with cyan screen and violet Fluix runes | 1 Sample, 1 Blank, 1 Output | Encodes specialized autocrafting patterns of all three types |
-| **Apotheotic Gem Pattern Provider** | AE2 machine casing with brass gem sockets (Ruby, Sapphire, Emerald, Amethyst) | Categorized UI (Tiers I–V + Dust per gem) | Connects directly to an adjacent Gem Case |
-| **Apotheotic Infusion Pattern Provider** | AE2 machine casing with violet runes and illuminated liquid XP tube | 9 Pattern Slots | Connects directly to an adjacent Enchanting Table |
+| **Apotheotic Pattern Encoder** | 3D AE2 steel terminal with recessed animated Arcane Fluix display and directional facing | 1 Sample, 1 Blank, 1 Output | Encodes specialized autocrafting patterns of all three types |
+| **Apotheotic Gem Pattern Provider** | 3D AE2 steel casing with Certus Teal & Antique Gold recessed matrix, online glow, and craft particles | Categorized UI (Tiers I–V + Dust per gem) | Connects directly to an adjacent Gem Case |
+| **Apotheotic Infusion Pattern Provider** | 3D AE2 steel casing with Amethyst inlays, animated side Liquid XP sight-glass tanks, online glow, and craft particles | 9 Pattern Slots | Connects directly to an adjacent Enchanting Table |
 
 Pattern Providers act as full ME network nodes:
 * Require 1 ME channel.
@@ -138,7 +138,7 @@ Using Git Bash and Prism Launcher dependencies:
 ```bash
 ./build-local.sh
 ```
-Compiles against JDK 25 and NeoForge/Minecraft libraries, outputting `build/libs/ae2apotheotic-2.2.0.jar` and automatically updating local Prism instances.
+Compiles against JDK 25 and NeoForge/Minecraft libraries, outputting `build/libs/ae2apotheotic-2.3.0.jar` and automatically updating local Prism instances.
 
 ### Gradle Build
 Standard ModDevGradle configuration is included in `build.gradle` and `settings.gradle`.

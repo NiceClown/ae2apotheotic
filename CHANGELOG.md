@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.3.0] - 2026-11-29
+
+### Changed
+* **Native AE2 Steel × Apotheotic Arcane Block Redesign:**
+  * Replaced all legacy 32×32 block textures with crisp, hand-crafted 16×16 pixel-art textures generated reproducibly via `art/GenArt.java` (Arcane Fluix for Pattern Encoder, Certus Teal & Antique Gold for Gem Pattern Provider, Amethyst & Liquid XP Emerald for Infusion Pattern Provider).
+  * Upgraded all three machines to 3D multi-element recessed block models with emissive fullbright active elements and 4-frame animated shimmer textures (including rising liquid XP bubbles in the Infusion Pattern Provider's side glass tank windows).
+  * Added horizontal `FACING` placement (with wrench rotation/mirror support) to all three blocks and `ONLINE` ME network blockstate sync to both Pattern Providers (distinct unlit offline vs glowing online models).
+* **Refined Pattern Sprites, Logo & Icon:**
+  * Redesigned the three encoded pattern item sprites (`gem_upgrade_pattern`, `gem_crush_pattern`, `infusion_pattern`) to preserve AE2's silver-steel blank pattern frame while giving each type a distinct glowing screen and centered emblem.
+  * Regenerated the mod logo (`logo.png`) and CurseForge project icon (`art/curseforge_icon.png`) from the new 16×16 active block textures.
+* **Cohesive AE2 Steel × Arcane GUI Overhaul:**
+  * Unified all three machine screens under a cool silver-steel AE2 window frame with notched corners, dark slate display insets, unified beveled buttons, procedural pixel icons, and an external top-right `?` GuideME side tab.
+  * **Infusion Pattern Provider:** Redesigned with a dark slate status card (ME online/offline LED, real Enchanting Table / Raven's Enchanting Table icon indicator, pattern count) and a vertical glass emerald **Liquid XP Tank** gauge with capacity sync and detailed hover tooltip.
+  * **Pattern Encoder:** Added faint ghost item hints in empty Sample, Blank Pattern, and Output slots; seamless Fluix mode tabs; faceted Purity chips; Eterna/Quanta/Arcana stat bars with pixel emblems, target range ticks, and player max Eterna cap marker; and a Shift-Chain gold highlight + confirmation flash on the Encode button.
+  * **Gem Pattern Provider:** Replaced letter status boxes with crisp AE2-style pixel icon badges, moved category fill indicators off gem icons for unobstructed readability, framed the 6 tier slots in a recessed sub-panel with a delineated Crush section, and refined search empty-state behavior.
+* **Refreshed GuideME Screenshots:**
+  * Updated `GuideScreenshotCapture` to build powered server-side AE2 setups facing the camera and recaptured all 6 GuideME setup screenshots (`en_us` and `ru_ru`) showing the new online 3D blocks.
+
+### Added
+* **Throttled In-World Craft Particles:**
+  * Providers now emit subtle, throttled server-side particles when autocrafting executes (sharing the 10-tick sound throttle): Certus/Gold sparkles between the Gem Pattern Provider and Gem Case on upgrade, dust/crit sparks on gem crushing, and enchanting glyphs + XP sparkles between the Infusion Pattern Provider and Enchanting Table.
+
+---
+
 ## [2.2.0] - 2026-11-09
 
 ### Added

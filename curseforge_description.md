@@ -15,7 +15,10 @@ An addon for **Applied Energistics 2** that connects AE2 autocrafting directly t
   * Apotheosis (`9.1.0+`)
   * Apothic Enchanting (`2.1.0+`)
   * Required dependencies: Placebo, Apothic Attributes (`3.1.0+`), GuideME
-* **Optional Mods:** Just Dire Things (supported for liquid experience storage)
+* **Optional Mods:**
+  * **JEI** (`29.5.0.26+`) — recipe transfer buttons for Gem Cutting and Table Infusion recipes
+  * **Jade** (`26.0.0+`) — in-world provider and encoder HUD tooltips
+  * **Just Dire Things** (supported for adjacent liquid experience storage via the Experience Holder)
 
 > **Note for ATM11 Players:** All the Mods 11 currently ships with Apotheosis 9.0.3 and Apothic Enchanting 2.0.0. The Gem Case uses a different API in those versions, so before installing this addon, please update them to **Apotheosis 9.1.0**, **Apothic Enchanting 2.1.0**, and **Apothic Attributes 3.1.0**.
 
@@ -35,9 +38,9 @@ The addon includes full in-game documentation powered by **GuideME**:
 
 | Block | Visual Style | Capacity | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Apotheotic Pattern Encoder** | Industrial AE2 terminal chassis with cyan screen and violet Fluix runes | 1 Sample, 1 Blank, 1 Output | Encodes specialized patterns of all three types |
-| **Apotheotic Pattern Provider (Gems)** | AE2 machine casing with brass gem sockets (Ruby, Sapphire, Emerald, Amethyst) | Categorized UI (Tiers I–V + Dust per gem) | Placed directly adjacent to a Gem Case |
-| **Apotheotic Pattern Provider (Infusion)** | AE2 machine casing with violet runes and illuminated liquid XP tube | 9 Pattern Slots | Placed directly adjacent to an Enchanting Table (Raven's) |
+| **Apotheotic Pattern Encoder** | 3D AE2 steel terminal with recessed animated Arcane Fluix display and directional facing | 1 Sample, 1 Blank, 1 Output | Encodes specialized patterns of all three types |
+| **Apotheotic Pattern Provider (Gems)** | 3D AE2 steel casing with Certus Teal & Antique Gold recessed matrix, online glow, and craft particles | Categorized UI (Tiers I–V + Dust per gem + 27 Bulk Crushing slots) | Placed directly adjacent to a Gem Case |
+| **Apotheotic Pattern Provider (Infusion)** | 3D AE2 steel casing with Amethyst inlays, animated side Liquid XP glass tanks, online glow, and craft particles | 9 Pattern Slots | Placed directly adjacent to an Enchanting Table (Raven's) |
 
 The Pattern Providers act as standard ME network nodes: they require an ME channel, can be connected via cable from any side, appear in the Pattern Access Terminal, and hold specialized pattern cards (categorized per gem for Gems, 9 slots for Infusion). Addon patterns only work inside their respective specialized providers (a standard ME Pattern Provider will simply ignore them).
 
@@ -45,7 +48,7 @@ The Pattern Providers act as standard ME network nodes: they require an ME chann
 
 ## Pattern Encoder
 
-The encoder features a **Sample** slot on the left, a slot for **AE2 Blank Patterns** on the bottom-left, and an **Encoded Pattern** output slot on the bottom-right. Modes are switched via tabs. Clicking the **"Encode"** button consumes one Blank Pattern (or overwrites a pattern currently placed in the output slot).
+The encoder features a **Sample** slot on the left, a slot for **AE2 Blank Patterns** on the bottom-left, and an **Encoded Pattern** output slot on the bottom-right. Modes are switched via tabs. Clicking the **"Encode"** button consumes one Blank Pattern into an empty output slot (it never overwrites an existing encoded pattern).
 
 ### 1. Gem Upgrading (Gem Case)
 1. Insert any gem of the desired type into the sample slot. Use the arrows to select the starting purity tier (defaults to the purity of the sample gem).
