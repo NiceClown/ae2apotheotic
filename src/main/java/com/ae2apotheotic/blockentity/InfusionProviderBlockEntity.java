@@ -22,6 +22,8 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
@@ -52,6 +54,7 @@ import org.jspecify.annotations.Nullable;
 public class InfusionProviderBlockEntity extends AbstractProviderBlockEntity {
     public static final int FLAG_TABLE = 1;
     public static final int FLAG_RAVEN = 2;
+    private static final DustParticleOptions AMETHYST_DUST = new DustParticleOptions(0xDF82C8, 0.75F);
 
     private long storedXpMb;
     private final XpSink xpSink = new XpSink();
@@ -142,7 +145,15 @@ public class InfusionProviderBlockEntity extends AbstractProviderBlockEntity {
         if (xpCost > 0 && !consumeXp(xpCost)) {
             return fail(ProviderProblem.NOT_ENOUGH_XP);
         }
-        playSoundThrottled(table.pos(), SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 1.0F);
+        BlockPos tablePos = table.pos();
+        if (playSoundThrottled(tablePos, SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 1.0F)) {
+            double mx = (worldPosition.getX() + tablePos.getX()) * 0.5 + 0.5;
+            double my = (worldPosition.getY() + tablePos.getY()) * 0.5 + 1.05;
+            double mz = (worldPosition.getZ() + tablePos.getZ()) * 0.5 + 0.5;
+            level.sendParticles(ParticleTypes.ENCHANT, mx, my, mz, 8, 0.35, 0.25, 0.35, 0.35);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5, 3, 0.25, 0.15, 0.25, 0.02);
+            level.sendParticles(AMETHYST_DUST, tablePos.getX() + 0.5, tablePos.getY() + 0.95, tablePos.getZ() + 0.5, 3, 0.22, 0.14, 0.22, 0.01);
+        }
         return List.of(new GenericStack(AEItemKey.of(result), result.getCount()));
     }
 

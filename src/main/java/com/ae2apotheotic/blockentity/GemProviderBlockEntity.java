@@ -36,6 +36,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -70,6 +72,8 @@ public class GemProviderBlockEntity extends AbstractProviderBlockEntity {
     public static final int CRUSH_TIER = 5;
     public static final int BULK_SLOTS = 27;
     private static final int STORAGE_VERSION = 2;
+    private static final DustParticleOptions CERTUS_DUST = new DustParticleOptions(0x4AA8C8, 0.75F);
+    private static final DustParticleOptions GOLD_DUST = new DustParticleOptions(0xD4A43A, 0.75F);
 
     /** Gem id -> SLOTS_PER_GEM pattern stacks. */
     private final Map<Identifier, ItemStack[]> gemPatterns = new TreeMap<>();
@@ -543,7 +547,13 @@ public class GemProviderBlockEntity extends AbstractProviderBlockEntity {
         if (totalDust <= 0) {
             return fail(ProviderProblem.INVALID_INPUTS);
         }
-        playSoundThrottled(worldPosition, SoundEvents.ANVIL_LAND, 0.25F, 1.4F);
+        if (playSoundThrottled(worldPosition, SoundEvents.ANVIL_LAND, 0.25F, 1.4F) && level instanceof ServerLevel serverLevel) {
+            double x = worldPosition.getX() + 0.5;
+            double y = worldPosition.getY() + 0.7;
+            double z = worldPosition.getZ() + 0.5;
+            serverLevel.sendParticles(GOLD_DUST, x, y, z, 5, 0.3, 0.22, 0.3, 0.02);
+            serverLevel.sendParticles(ParticleTypes.CRIT, x, y + 0.15, z, 3, 0.25, 0.15, 0.25, 0.05);
+        }
         return List.of(new GenericStack(GemKeys.dust(), totalDust));
     }
 
@@ -620,7 +630,15 @@ public class GemProviderBlockEntity extends AbstractProviderBlockEntity {
             return fail(ProviderProblem.UPGRADE_REJECTED);
         }
         ItemStack result = gemCase.extractGem(holder, to, 1);
-        playSoundThrottled(gemCase.getBlockPos(), SoundEvents.AMETHYST_BLOCK_HIT, 1.0F, 1.5F);
+        BlockPos casePos = gemCase.getBlockPos();
+        if (playSoundThrottled(casePos, SoundEvents.AMETHYST_BLOCK_HIT, 1.0F, 1.5F)) {
+            double mx = (worldPosition.getX() + casePos.getX()) * 0.5 + 0.5;
+            double my = (worldPosition.getY() + casePos.getY()) * 0.5 + 0.7;
+            double mz = (worldPosition.getZ() + casePos.getZ()) * 0.5 + 0.5;
+            level.sendParticles(CERTUS_DUST, mx, my, mz, 4, 0.28, 0.22, 0.28, 0.01);
+            level.sendParticles(GOLD_DUST, mx, my, mz, 3, 0.24, 0.2, 0.24, 0.01);
+            level.sendParticles(ParticleTypes.END_ROD, casePos.getX() + 0.5, casePos.getY() + 0.95, casePos.getZ() + 0.5, 3, 0.2, 0.12, 0.2, 0.02);
+        }
         if (result.isEmpty()) {
             return List.of();
         }
