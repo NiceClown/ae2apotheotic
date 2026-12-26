@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 public class ProviderMenu extends AbstractContainerMenu {
+    public static final int HEIGHT = 223;
     public static final int BUTTON_DEPOSIT_LEVEL = 0;
     public static final int BUTTON_DEPOSIT_ALL = 1;
     public static final int BUTTON_WITHDRAW_ALL = 2;
@@ -64,9 +65,9 @@ public class ProviderMenu extends AbstractContainerMenu {
         this.playerStart = patternSlots;
         this.playerEnd = playerStart + 36;
         for (int i = 0; i < patternSlots; i++) {
-            addSlot(new Slots.Filtered(patterns, i, 8 + (i % 3) * 18, 20 + (i / 3) * 18, this::acceptsPattern, 1));
+            addSlot(new Slots.Filtered(patterns, i, 8 + i * 18, 45, this::acceptsPattern, 1));
         }
-        addStandardInventorySlots(inventory, 8, 114);
+        addStandardInventorySlots(inventory, 8, HEIGHT - 84);
         addDataSlots(data);
         if (provider != null) {
             updateData();

@@ -32,9 +32,9 @@ An addon for **Applied Energistics 2** that connects AE2 autocrafting directly t
 
 | Block | Visual Style | Capacity | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Apotheotic Pattern Encoder** | 3D AE2 steel terminal with recessed animated Arcane Fluix display and directional facing | 1 Sample, 1 Blank, 1 Output | Encodes specialized autocrafting patterns of all three types |
-| **Apotheotic Gem Pattern Provider** | 3D AE2 steel casing with Certus Teal & Antique Gold recessed matrix, online glow, and craft particles | Categorized UI (Tiers I–V + Dust per gem) | Connects directly to an adjacent Gem Case |
-| **Apotheotic Infusion Pattern Provider** | 3D AE2 steel casing with Amethyst inlays, animated side Liquid XP sight-glass tanks, online glow, and craft particles | 9 Pattern Slots | Connects directly to an adjacent Enchanting Table |
+| **Apotheotic Pattern Encoder** | Light AE2 panels, a recessed violet display and a pattern slot | 1 sample, 1 blank pattern stack, 1 output | Encodes upgrades, crushing and infusion recipes |
+| **Apotheotic Gem Pattern Provider** | Teal and gold gem emblem with side windows | 5 upgrade steps and 1 dust slot per gem, plus 27 bulk slots | Upgrades gems in an adjacent Gem Case and crushes gems internally |
+| **Apotheotic Infusion Pattern Provider** | Amethyst emblem with animated green XP windows | 9 patterns in one row | Crafts infusion items at an adjacent enchanting table |
 
 Pattern Providers act as full ME network nodes:
 * Require 1 ME channel.
@@ -48,7 +48,7 @@ Pattern Providers act as full ME network nodes:
 
 The addon includes comprehensive in-game documentation powered by **GuideME**:
 * Open the **AE2 Guide** item (`ae2:guide`) to access the dedicated **"Apotheotic Automation"** chapter with live 3D block models, setup illustrations, and recipes.
-* Click the **`?`** button in the top-right corner of any machine interface to open its manual page immediately.
+* Click **`?`** on the right of any machine screen to open its guide page.
 * Hover over any block or pattern card in your inventory, JEI, REI, or EMI and press the Guide key (**`G`**) to jump directly to its guide page.
 * Fully localized in both **English** and **Russian**.
 
@@ -56,14 +56,14 @@ The addon includes comprehensive in-game documentation powered by **GuideME**:
 
 ## Pattern Encoder
 
-The **Apotheotic Pattern Encoder** interface features a 210px layout designed to accommodate long localized item names and complex crafting recipes:
+Use the three tabs on the right of the **Apotheotic Pattern Encoder** to switch between upgrades, crushing and infusion. The preview shows the ingredients and output for the selected recipe.
 * **Sample Slot** (top-left): Place a gem or infusion base item.
 * **AE2 Blank Patterns Slot** (bottom-left): Supplies blank patterns.
 * **Encoded Pattern Output Slot** (bottom-right): Holds the encoded output card. Take the finished pattern out before encoding another one.
 * **Encode Button**: Encodes one blank pattern into the output slot. It never overwrites a pattern that is already there.
 
 ### 1. Gem Upgrading (Gem Case)
-1. Insert any gem of the target type into the sample slot. Use the navigation buttons to select the starting purity tier (defaults to the sample's purity).
+1. Place a gem in the sample slot. Click a numbered button to select its starting purity. Hover over a number to see the purity name.
 2. If the cutting recipe has multiple material choices (e.g. 3 Arcane Shards **or** 1 Tattered Cloth), use the selector buttons below the materials to choose your variant.
 3. Click **Encode** to write a pattern: `2x Gem + Materials → 1x Next Purity Gem`.
 4. **Shift + Encode:** Automatically generates the entire upgrade chain up to **Perfect** purity (consuming one blank pattern per step and sending the resulting patterns straight to your inventory). When the full chain is placed into a Gem Pattern Provider, the ME network can calculate the exact amounts of Cracked gems, dust, and materials needed to craft a Perfect gem on demand.
@@ -71,17 +71,17 @@ The **Apotheotic Pattern Encoder** interface features a 210px layout designed to
 The Gem Pattern Provider automatically places the two gems and materials directly into the adjacent Gem Case, executes the native upgrade operation, extracts the upgraded gem, and deposits it into the ME network.
 
 ### Categorized Gem Pattern Provider Interface
-The Gem Pattern Provider features a clean, categorized architecture organized per gem:
-* **Search + Gem Grid:** a searchable 9×3 grid (with scrollbar and an "In use" filter) listing Bulk Crushing and every gem; a bar under each icon shows how many slots are filled.
+The **Gem Pattern Provider** remembers the last selected gem.
+* Search by gem name or ID. Press **Enter** to select the first match or right-click to clear the field. Use the eye tab to show only gems with installed patterns. Bulk Crushing stays available at the start of the grid.
 * **Tier Slots (I to V + Dust):**
-  * Tiers I–V accept only the upgrade pattern of that gem and step (Cracked→Chipped up to Flawless→Perfect); steps below the gem's minimum purity are crossed out.
+  * Tiers I–V accept the matching upgrade step for the selected gem. A lock marks steps below the gem's minimum purity.
   * Dust slot: crushing exactly this gem.
 * **Bulk Crushing:** 27 slots for any crushing pattern.
 * **Smart Auto-Routing:** Shift-clicking a pattern in your inventory puts it into its slot and opens that category.
 * Patterns are stored by gem id, so adding/removing gems never moves them. Old saves are sorted in automatically.
 * The Gem Pattern Provider is also shown in the **ME Pattern Access Terminal**; its categorized slots are exposed as one composite inventory, so patterns can be viewed and managed from there too.
 
-### 2. Gem Dust (Crushing)
+The **This gem** and **Purity** filters use the selected purity to determine how much gem dust each gem produces.
 Crushes gems into gem dust. Autocrafting guarantees the minimum threshold matching native Apotheosis salvaging recipes:
 * **Cracked:** 1 Gem Dust
 * **Chipped:** 1 Gem Dust
@@ -90,17 +90,17 @@ Crushes gems into gem dust. Autocrafting guarantees the minimum threshold matchi
 * **Flawless:** 4 Gem Dust
 * **Perfect:** 5 Gem Dust
 
-Supported filter modes:
-* **"Only this gem"**: Matches the exact gem type and purity of the sample.
-* **"Any — <Purity>"**: Matches any gem type of the selected purity tier (ideal for crushing surplus Cracked gems).
-* **"Any gem"**: Matches any gem regardless of type or purity (use with caution).
+Select a filter below the recipe preview.
+* **This gem** matches the sampled gem type at the selected purity.
+* **Purity** accepts any gem of the selected purity.
+* **Any gem** accepts any type and purity. Even a Perfect gem yields just one dust in this mode.
 
 Crushing is performed internally by the Gem Pattern Provider — a Gem Case is not required for crushing operations.
 
 ### 3. Infusion (Raven's Enchanting Table)
 1. Place the item to be infused (e.g. Dragon's Breath, Bookshelf) into the sample slot.
 2. Select the target recipe with the navigation buttons if multiple recipes exist.
-3. Adjust **Eterna**, **Quanta**, and **Arcana** using `-` and `+` (hold **Shift** for ±10).
+3. Click a stat bar or use `-` and `+` to adjust **Eterna**, **Quanta** and **Arcana**. Hold **Shift** to change a value by 10. Hover over a bar to see the recipe limits.
 4. Click **Auto** to automatically populate the exact minimum requirements for the recipe.
 5. Click **Encode** to write the pattern: `Item + 3x Lapis Lazuli → Result`.
 
@@ -138,7 +138,7 @@ Using Git Bash and Prism Launcher dependencies:
 ```bash
 ./build-local.sh
 ```
-Compiles against JDK 25 and NeoForge/Minecraft libraries, outputting `build/libs/ae2apotheotic-2.3.0.jar` and automatically updating local Prism instances.
+Builds `build/libs/ae2apotheotic-2.3.1.jar` using JDK 25 and the local NeoForge/Minecraft libraries. If the test client's `mods` directory exists, the script replaces its copy of this mod.
 
 ### Gradle Build
 Standard ModDevGradle configuration is included in `build.gradle` and `settings.gradle`.

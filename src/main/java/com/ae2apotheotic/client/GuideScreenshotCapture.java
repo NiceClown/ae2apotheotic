@@ -94,7 +94,7 @@ public final class GuideScreenshotCapture {
             case 0 -> {
                 // Setup Scene 1: Pattern Encoder
                 runOnServer(mc, GuideScreenshotCapture::buildEncoderScene);
-                positionCamera(mc, player, 98.7, 100.3, 97.7, -33.0f, 24.0f);
+                positionCamera(mc, player, 98.7, 100.6, 97.7, -36.0f, 25.0f);
                 captureState = 1;
                 waitTicks = 45; // wait for chunks, AE2 grid & light to render
             }
@@ -102,7 +102,7 @@ public final class GuideScreenshotCapture {
                 takeAndSave("encoder_setup.png", () -> {
                     // Setup Scene 2: Gem Pattern Provider
                     runOnServer(mc, GuideScreenshotCapture::buildGemProviderScene);
-                    positionCamera(mc, player, 118.7, 100.3, 97.7, -33.0f, 24.0f);
+                    positionCamera(mc, player, 118.7, 100.6, 97.7, -36.0f, 25.0f);
                     captureState = 2;
                     waitTicks = 45;
                 });
@@ -111,7 +111,7 @@ public final class GuideScreenshotCapture {
                 takeAndSave("gem_provider_setup.png", () -> {
                     // Setup Scene 3: Infusion Pattern Provider
                     runOnServer(mc, GuideScreenshotCapture::buildInfusionProviderScene);
-                    positionCamera(mc, player, 138.7, 100.3, 97.7, -33.0f, 24.0f);
+                    positionCamera(mc, player, 139.4, 100.6, 97.3, -25.0f, 25.0f);
                     captureState = 3;
                     waitTicks = 45;
                 });
@@ -169,20 +169,7 @@ public final class GuideScreenshotCapture {
     }
 
     private static void buildEncoderScene(Level level) {
-        // Clear all three scene volumes so neighboring platforms never appear in the sky backdrop
-        clearArea(level, 96, 99, 96, 145, 104, 105);
-        // Floor
-        for (int x = 97; x <= 103; x++) {
-            for (int z = 97; z <= 103; z++) {
-                level.setBlock(new BlockPos(x, 99, z), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
-            }
-        }
-        // Wall behind
-        for (int x = 97; x <= 103; x++) {
-            for (int y = 100; y <= 102; y++) {
-                level.setBlock(new BlockPos(x, y, 103), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-            }
-        }
+        stage(level, 100, Blocks.SMOOTH_STONE.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState());
         // Center block facing camera (NORTH), leaving west side visible in 3/4 view
         level.setBlock(new BlockPos(100, 100, 100),
             ModRegistry.PATTERN_ENCODER.get().defaultBlockState().setValue(EncoderBlock.FACING, Direction.NORTH), 3);
@@ -194,19 +181,7 @@ public final class GuideScreenshotCapture {
     }
 
     private static void buildGemProviderScene(Level level) {
-        clearArea(level, 96, 99, 96, 145, 104, 105);
-        // Floor
-        for (int x = 117; x <= 123; x++) {
-            for (int z = 97; z <= 103; z++) {
-                level.setBlock(new BlockPos(x, 99, z), Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
-            }
-        }
-        // Wall behind
-        for (int x = 117; x <= 123; x++) {
-            for (int y = 100; y <= 102; y++) {
-                level.setBlock(new BlockPos(x, y, 103), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-            }
-        }
+        stage(level, 120, Blocks.POLISHED_ANDESITE.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState());
         // Provider facing camera (NORTH), powered online by ME creative energy cell behind so west conduit stays visible
         level.setBlock(new BlockPos(120, 100, 100),
             ModRegistry.GEM_PROVIDER.get().defaultBlockState().setValue(ProviderBlock.FACING, Direction.NORTH), 3);
@@ -220,19 +195,7 @@ public final class GuideScreenshotCapture {
     }
 
     private static void buildInfusionProviderScene(Level level) {
-        clearArea(level, 96, 99, 96, 145, 104, 105);
-        // Floor
-        for (int x = 137; x <= 143; x++) {
-            for (int z = 97; z <= 103; z++) {
-                level.setBlock(new BlockPos(x, 99, z), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
-            }
-        }
-        // Bookshelves behind
-        for (int x = 137; x <= 143; x++) {
-            for (int y = 100; y <= 102; y++) {
-                level.setBlock(new BlockPos(x, y, 103), getBlockOr("apothic_enchanting:infused_hellshelf", Blocks.BOOKSHELF), 3);
-            }
-        }
+        stage(level, 140, Blocks.POLISHED_DEEPSLATE.defaultBlockState(), getBlockOr("apothic_enchanting:infused_hellshelf", Blocks.BOOKSHELF));
         // Provider facing camera (NORTH), powered online by ME creative energy cell behind so west XP glass window stays visible
         level.setBlock(new BlockPos(140, 100, 100),
             ModRegistry.INFUSION_PROVIDER.get().defaultBlockState().setValue(ProviderBlock.FACING, Direction.NORTH), 3);
@@ -244,6 +207,21 @@ public final class GuideScreenshotCapture {
         level.setBlock(new BlockPos(141, 100, 101), getBlockOr("ae2:sky_stone_tank", Blocks.LIME_STAINED_GLASS), 3);
         // Invisible lighting
         level.setBlock(new BlockPos(140, 103, 100), Blocks.LIGHT.defaultBlockState(), 3);
+    }
+
+    /** Keep both edges of the backdrop in frame, including at a narrow field of view. */
+    private static void stage(Level level, int center, BlockState floor, BlockState wall) {
+        clearArea(level, 96, 99, 96, 145, 104, 105);
+        for (int x = center - 3; x <= center + 3; x++) {
+            for (int z = 97; z <= 103; z++) {
+                level.setBlock(new BlockPos(x, 99, z), floor, 3);
+                if (x == center + 3 || z == 103) {
+                    for (int y = 100; y <= 103; y++) {
+                        level.setBlock(new BlockPos(x, y, z), wall, 3);
+                    }
+                }
+            }
+        }
     }
 
     private static void clearArea(Level level, int x1, int y1, int z1, int x2, int y2, int z2) {

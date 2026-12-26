@@ -1,4 +1,4 @@
-﻿---
+---
 navigation:
   parent: ae2apotheotic/index.md
   title: Gem Pattern Provider
@@ -26,7 +26,7 @@ Like standard ME Pattern Providers, it functions as a full ME network device: it
 
 1. Place the **Apotheotic Gem Pattern Provider** directly adjacent to an Apotheosis **Gem Case** (touching any face).
 2. Connect the provider to your ME network using an ME Cable.
-3. The provider GUI will display **"Gem Case: connected"** in green once recognized.
+3. **Gem Case** turns green above your inventory when the provider detects the case.
 
 <br clear="all" />
 
@@ -48,11 +48,11 @@ When an autocrafting order is placed through your ME terminals:
 ## The Categorized Interface
 
 ### 1. Search and Gem Grid
-* The search box filters gems by name; right-click it to clear.
-* **All / In use** switches between all gems and only the gems that already have patterns.
+* Search by gem name or ID. Press **Enter** to select the first match or right-click to clear the search.
+* Use the eye tab on the right to show all gems or only gems with installed patterns.
 * The grid shows **Bulk Crushing** first and then every registered gem (9 × 3, scroll with the mouse wheel or the scrollbar).
 * The bar at the bottom of each icon shows how many of its slots are filled (green = all of them).
-* The small indicators at the top right show the network (**N**), the Gem Case (**G**) and an info note (**i**).
+* Check **ME** and **Gem Case** above your inventory for connection status. Hover over the count next to the category name for the total number of patterns and details about terminal access.
 
 ### 2. Gem Category
 Each gem has six slots, shown below its name:
@@ -63,7 +63,7 @@ Each gem has six slots, shown below its name:
 * **V:** Flawless → Perfect
 * **Dust:** crushing exactly this gem ("This gem" crushing patterns).
 
-Empty slots show a faint ghost of what they produce. Steps below the gem's minimum purity do not exist and are crossed out.
+Empty slots show a faint preview of their output. A lock marks steps below the gem's minimum purity.
 
 ### 3. Bulk Crushing
 27 free slots for any crushing pattern (exact gem, any gem of a purity, or any gem).

@@ -38,10 +38,11 @@ public class GemProviderMenu extends AbstractContainerMenu {
     private static final int PLAYER_END = PLAYER_START + 36;
 
     /** x of the six gem slots in the GUI, y is {@link #GEM_SLOT_Y}. */
-    public static final int[] GEM_SLOT_X = { 12, 38, 64, 90, 116, 160 };
-    public static final int GEM_SLOT_Y = 126;
-    public static final int BULK_X = 13;
-    public static final int BULK_Y = 110;
+    public static final int[] GEM_SLOT_X = { 8, 35, 62, 89, 116, 150 };
+    public static final int GEM_SLOT_Y = 105;
+    public static final int BULK_X = 8;
+    public static final int BULK_Y = 88;
+    public static final int HEIGHT = 238;
 
     private static final int D_FLAGS = 0;
     private static final int D_PROBLEM = 1;
@@ -90,7 +91,7 @@ public class GemProviderMenu extends AbstractContainerMenu {
             addSlot(new Slots.Filtered(bulk, i, BULK_X + (i % 9) * 18, BULK_Y + (i / 9) * 18,
                 GemProviderBlockEntity::isBulkPattern, 1, () -> selected() == BULK));
         }
-        addStandardInventorySlots(inventory, 13, 184);
+        addStandardInventorySlots(inventory, 8, HEIGHT - 84);
         addDataSlots(data);
 
         if (provider != null) {

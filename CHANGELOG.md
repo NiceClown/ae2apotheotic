@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.3.1] - 2026-12-26
+
+### Changed
+* All three machine screens now use AE2's own window textures, controls and inventory spacing. The largest screen is 195 × 238 GUI pixels.
+* The Pattern Encoder has right-hand mode tabs, numbered purity buttons and a separate recipe preview. The selected purity and crushing filter stay highlighted. Infusion bars show the recipe range and the player's Eterna limit.
+* The Gem Pattern Provider keeps its 9 × 3 gem grid, five upgrade slots and one dust slot per gem, plus 27 bulk crushing slots. Press Enter to select the first search result or right-click to clear the search. The eye tab filters gems with installed patterns.
+* The Infusion Pattern Provider places all nine patterns in one row above a horizontal XP gauge. The screen shows the stored amount, capacity and external XP separately.
+* The three blocks use AE2's machine casing textures around recessed displays. The encoder has a violet panel, the gem provider has a teal and gold emblem, and the infusion provider has an amethyst panel with green XP windows. Powered providers retain their animations.
+* Updated the English and Russian guides, tooltips and in-game setup screenshots.
+
+### Fixed
+* Machine screens and their guide tabs fit within a 320 × 240 GUI area. Long gem names wrap onto a second line. Text that still exceeds the available space keeps the normal font size and shows the full message on hover.
+* Gem tier tooltips use Apotheosis's localized purity names. The crushing filters explain which gems they accept and warn that **Any gem** always yields one dust.
+* Removed the success flash that could appear before the server processed an encoding request.
+
+Existing worlds and encoded patterns keep their slot order, storage format and crafting rules.
+
+---
+
 ## [2.3.0] - 2026-11-29
 
 ### Changed

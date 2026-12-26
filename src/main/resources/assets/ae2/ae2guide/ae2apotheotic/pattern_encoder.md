@@ -22,13 +22,13 @@ The <ItemLink id="ae2apotheotic:pattern_encoder" /> is the central planning and 
 
 ## Interface Layout
 
-The interface is widened to 210px for clean, readable recipe details and contains:
+Switch modes with the tabs on the right. A blue highlight marks the current choice.
 
-1. **Top Mode Tabs:** Switch between **Gem Upgrade**, **Gem Crushing**, and **Table Infusion**.
-2. **Sample Slot** (left): Place a sample gem or item to inspect available cutting/crushing/infusion recipes.
-3. **Blank Pattern Slot** (bottom-left): Insert standard AE2 Blank Patterns.
-4. **Encoded Output Slot** (bottom-right): Holds the completed encoded pattern card. Take it out before encoding again — the encoder never overwrites a pattern.
-5. **Main Encoding Area** (center): Controls for purity tiers, material choices, or enchanting stats, followed by the **Encode** button.
+1. Select **Upgrade**, **Crush** or **Infusion**. The **?** tab opens this page.
+2. Place a gem or an infusion ingredient in the sample slot at the top left.
+3. Put blank AE2 patterns in the slot to the left of **Encode**.
+4. Pick the starting purity, material options or table stats. Check the preview and the message above **Encode**.
+5. Click **Encode** and take the finished pattern from the slot on the right. A pattern already in that slot stays there until you remove it.
 
 <br clear="all" />
 
@@ -41,21 +41,21 @@ The interface is widened to 210px for clean, readable recipe details and contain
 This mode encodes recipes for upgrading gem purity through an adjacent Gem Case (`2x Gems + Materials → 1x Next Purity Gem`).
 
 1. Insert any gem into the sample slot. The starting purity tier defaults to the sample gem's purity.
-2. Use the navigation buttons (`<` and `>`) to adjust the starting purity if desired.
+2. Click a numbered button to select the starting purity. Hover over the button for its name. The arrow below the buttons shows the upgrade.
 3. If an Apotheosis cutting recipe provides multiple material options (for example, *3 Arcane Shards* **or** *1 Tattered Cloth*), choose your preferred variant using the arrow buttons below the material slots.
 4. Click **Encode** to write an <ItemLink id="ae2apotheotic:gem_upgrade_pattern" />.
 
-### Power Feature: Shift + Encode (Chain Encoding)
+### Encoding a chain
 
-Holding **Shift** while clicking **Encode** automatically generates the complete upgrade chain from the starting purity all the way up to **Perfect** purity!
-* Each tier consumes one blank pattern from the slot and deposits the encoded pattern straight into your inventory.
+Hold **Shift** and click **Encode** to write successive upgrades from the selected purity to **Perfect**.
+* Each step uses one blank pattern in survival mode. If there are fewer blanks than steps, the encoder stops when it runs out. The patterns go to your inventory.
 * When all 5 patterns of the chain are placed into an <ItemLink id="ae2apotheotic:gem_pattern_provider" />, the ME network can calculate the exact amounts of Cracked gems, dust, and materials needed to craft a Perfect gem on demand.
 
 <br clear="all" />
 
 ## Mode 2: Gem Crushing (Gem Dust)
 
-This mode encodes patterns to smash gems into **Gem Dust**. Autocrafting guarantees the minimum threshold matching native Apotheosis salvaging recipes (`apotheosis:salvaging/gem_dust`), ensuring autocrafting is balanced and never more profitable than manual salvaging:
+The **This gem** and **Purity** filters set the dust yield according to the selected purity.
 
 * **Cracked:** 1 Gem Dust
 * **Chipped:** 1 Gem Dust
@@ -66,10 +66,10 @@ This mode encodes patterns to smash gems into **Gem Dust**. Autocrafting guarant
 
 ### Filter Options
 
-Toggle the crushing filter mode using the central button:
-* **"Only this gem" (Exact):** Encodes crushing for that specific gem type and purity.
-* **"Any — &lt;Purity&gt;":** Matches any gem of the selected purity tier (perfect for bulk recycling low-tier gems).
-* **"Any gem":** Matches any gem regardless of type or purity (use with caution so valuable gems are not accidentally crushed).
+Choose one of the three buttons below the recipe preview.
+* **This gem** matches the sample's gem type at the selected purity.
+* **Purity** accepts any gem at the selected purity.
+* **Any gem** accepts every type and purity for a fixed yield of one dust. Keep rare gems out of the network when using this mode.
 
 Click **Encode** to produce an <ItemLink id="ae2apotheotic:gem_crush_pattern" />.
 
@@ -85,9 +85,9 @@ This mode automates enchanting table infusion recipes (e.g. Infused Dragon's Bre
    * **Eterna** (max power level)
    * **Quanta** (variance)
    * **Arcana** (rarity)
-   * Use `-` and `+` to adjust values (hold **Shift** for ±10).
-4. **Auto Button:** Click **Auto** to automatically populate the exact minimum requirements for the recipe!
-5. The interface verifies recipe match and calculates the exact liquid XP cost.
+   * Click a bar to set its value. Use `-` and `+` for single steps, or hold **Shift** for steps of 10. Hover over a bar to see the allowed range.
+4. Click **Auto** to fill in the recipe's minimum stats.
+5. Check the XP cost and the recipe status above **Encode**.
 6. Click **Encode** to write an <ItemLink id="ae2apotheotic:infusion_pattern" /> (`Item + 3x Lapis Lazuli + XP → Result`).
 
 <br clear="all" />

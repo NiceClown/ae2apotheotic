@@ -1,608 +1,387 @@
 package com.ae2apotheotic.client;
 
-import appeng.core.definitions.AEItems;
-import com.ae2apotheotic.blockentity.EncoderBlockEntity;
+import static com.ae2apotheotic.blockentity.EncoderBlockEntity.MODE_CRUSH;
+import static com.ae2apotheotic.blockentity.EncoderBlockEntity.MODE_INFUSION;
+import static com.ae2apotheotic.blockentity.EncoderBlockEntity.MODE_UPGRADE;
+
+import appeng.client.gui.style.Blitter;
+import appeng.client.gui.widgets.AE2Button;
+import appeng.client.gui.widgets.TabButton;
+import appeng.util.Icon;
 import com.ae2apotheotic.encoder.EncoderLogic;
 import com.ae2apotheotic.encoder.EncoderStatus;
 import com.ae2apotheotic.menu.EncoderMenu;
-import com.ae2apotheotic.pattern.GemCrushEncoding;
+import com.ae2apotheotic.pattern.GemCrushEncoding.CrushMode;
 import com.ae2apotheotic.pattern.GemKeys;
-import com.ae2apotheotic.registry.ModRegistry;
 import dev.shadowsoffire.apotheosis.Apoth;
 import dev.shadowsoffire.apotheosis.client.PipelinedRenderer;
-import dev.shadowsoffire.apotheosis.socket.gem.Gem;
 import dev.shadowsoffire.apotheosis.socket.gem.GemItem;
 import dev.shadowsoffire.apotheosis.socket.gem.Purity;
 import dev.shadowsoffire.apothic_enchanting.Ench;
-import java.util.ArrayList;
-import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.jspecify.annotations.Nullable;
 
-/**
- * Pattern Encoder GUI: seamless arcane mode tabs, recessed dark recipe display with slot ghost hints, faceted purity
- * chips, emblem stat bars for the Raven table, status banner, and tactile Encode button with confirmation flash.
- */
 public class EncoderScreen extends FlatScreen<EncoderMenu> {
-    private static final int ACCENT = 0xFF8F6CE8;
-    private static final int ACCENT_HOVER = 0xFFA584F7;
-    private static final int ACCENT_DARK = 0xFF3E2978;
-    private static final int CHAIN_GOLD = 0xFFD4A43A;
-    private static final int CHAIN_HOVER = 0xFFE8BC58;
-    private static final int CHAIN_DARK = 0xFF5C4212;
-
-    private static final int PANEL_X0 = 7;
-    private static final int PANEL_Y0 = 33;
-    private static final int PANEL_X1 = 203;
-    private static final int PANEL_Y1 = 114;
-    private static final int CONTENT_X = 41;
-    private static final int[] STAT_ROWS = { 60, 74, 88 };
-    private static final String[] STAT_KEYS = { "eterna", "quanta", "arcana" };
-    private static final int[] STAT_COLORS = { 0xFF5AD662, 0xFFE85A5A, 0xFFB578F5 };
-    private static final int[] STAT_BRIGHT = { 0xFFA6F8AC, 0xFFFFA8A8, 0xFFDEC2FF };
-    private static final int BAR_X = 80;
-    private static final int BAR_W = 73;
     private static final String[] MODES = { "upgrade", "crush", "infusion" };
-    private static final int FLASH_TICKS = 10;
+    private static final String[] GRADES = { "I", "II", "III", "IV", "V", "VI" };
+    private static final Purity[] PURITIES = Purity.values();
+    private static final String[] STATS = { "eterna", "quanta", "arcana" };
+    private static final int[] STAT_COLORS = { 0xFF69BC61, 0xFFDA6868, 0xFFB486E5 };
+    private static final int BAR_X = 49;
+    private static final int BAR_WIDTH = 66;
+    private static final int FIRST_STAT_Y = 46;
 
-    private static final String[][] STAT_EMBLEMS = {
-        // Eterna: 5x5 star/rune
-        {
-            "  +  ",
-            " #+# ",
-            "+###+",
-            " #+# ",
-            "  #  "
-        },
-        // Quanta: 5x5 spark/bolt
-        {
-            "  ++ ",
-            " ++  ",
-            "+###+",
-            "  ## ",
-            " ##  "
-        },
-        // Arcana: 5x5 crystal/orb
-        {
-            "  +  ",
-            " +#  ",
-            "+### ",
-            " ###+",
-            "  ## "
-        }
-    };
-
-    private static final String[] ICON_XP = {
-        " ### ",
-        "#+###",
-        "#####",
-        "#####",
-        " ### "
-    };
-
-    /** Clickable / hoverable areas, rebuilt every frame while drawing. */
-    private record Zone(int x, int y, int w, int h, @Nullable Component tooltip, @Nullable ClickAction action) {}
-
-    @FunctionalInterface
-    private interface ClickAction {
-        /** @param relX click position inside the zone, 0..1 */
-        void click(double relX);
-    }
-
-    private final List<Zone> zones = new ArrayList<>();
-    private final ItemStack[] tabIcons = new ItemStack[3];
-    private final ItemStack ghostBlank;
-    private final ItemStack ghostInfusionSample;
-    private final ItemStack[] ghostOutputs = new ItemStack[3];
-    private int encodeFlashTicks;
+    private final ItemStack[] modes;
+    private final ItemStack book = new ItemStack(Items.BOOK);
+    private final TabButton[] tabs = new TabButton[3];
+    private final ChoiceButton[] purities = new ChoiceButton[PURITIES.length];
+    private final ChoiceButton[] crushing = new ChoiceButton[3];
+    private final AE2Button[] decrease = new AE2Button[3];
+    private final AE2Button[] increase = new AE2Button[3];
+    private Selector left;
+    private Selector right;
+    private Selector recipe;
+    private Selector infusion;
+    private AE2Button auto;
+    private AE2Button encode;
 
     public EncoderScreen(EncoderMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, Component.translatable("gui.ae2apotheotic.title.encoder"), 210, 248, ACCENT);
-        this.inventoryLabelX = 24;
-        this.inventoryLabelY = 156;
-        List<Gem> gems = GemKeys.sortedGems();
-        tabIcons[0] = gems.isEmpty() ? new ItemStack(Apoth.Items.GEM.value()) : GemItem.createStack(gems.getFirst(), Purity.FLAWLESS, 1);
-        tabIcons[1] = new ItemStack(Apoth.Items.GEM_DUST.value());
-        tabIcons[2] = new ItemStack(Ench.Items.RAVEN_ENCHANTING_TABLE.value());
-        this.ghostBlank = new ItemStack(AEItems.BLANK_PATTERN.asItem());
-        this.ghostInfusionSample = new ItemStack(Items.BOOK);
-        this.ghostOutputs[0] = new ItemStack(ModRegistry.GEM_UPGRADE_PATTERN.get());
-        this.ghostOutputs[1] = new ItemStack(ModRegistry.GEM_CRUSH_PATTERN.get());
-        this.ghostOutputs[2] = new ItemStack(ModRegistry.INFUSION_PATTERN.get());
+        super(menu, inventory, tr("title.encoder_short"), WITH_TABS, EncoderMenu.HEIGHT);
+        var gems = GemKeys.sortedGems();
+        modes = new ItemStack[] {
+            gems.isEmpty() ? new ItemStack(Apoth.Items.GEM.value()) : GemItem.createStack(gems.getFirst(), Purity.PERFECT, 1),
+            new ItemStack(Apoth.Items.GEM_DUST.value()),
+            new ItemStack(Ench.Items.RAVEN_ENCHANTING_TABLE.value())
+        };
     }
 
     @Override
     protected void init() {
         super.init();
-        addGuideButton("ae2apotheotic/pattern_encoder.md");
-    }
-
-    @Override
-    protected void containerTick() {
-        super.containerTick();
-        if (encodeFlashTicks > 0) {
-            encodeFlashTicks--;
+        for (int i = 0; i < modes.length; i++) {
+            int id = EncoderMenu.BTN_MODE + i;
+            var name = tr("mode." + MODES[i]);
+            tabs[i] = tab(new TabButton(modes[i], name, b -> sendButton(id)), 18 + i * 21,
+                Component.empty().append(name).append("\n").append(tr("mode." + MODES[i] + ".tooltip")));
         }
+        addGuideButton("pattern_encoder", 106);
+        for (int i = 0; i < purities.length; i++) {
+            int id = EncoderMenu.BTN_PURITY_SET + i;
+            purities[i] = addRenderableWidget(new ChoiceButton(32 + i * 23, 21, 21, Component.literal(GRADES[i]),
+                PURITIES[i].toComponent(), id));
+        }
+        for (var mode : CrushMode.values()) {
+            int i = mode.ordinal();
+            crushing[i] = addRenderableWidget(new ChoiceButton(7 + i * 55, 86, 52,
+                tr("crush_mode.short." + mode.getSerializedName()), tr("crush_mode.tip." + mode.getSerializedName()),
+                EncoderMenu.BTN_CRUSH_SET + i));
+        }
+
+        left = selector(52, 86, EncoderMenu.D_LEFT_INDEX, EncoderMenu.BTN_LEFT_PREV, "material.left", "material.left");
+        right = selector(100, 86, EncoderMenu.D_RIGHT_INDEX, EncoderMenu.BTN_RIGHT_PREV, "material.right", "material.right");
+        recipe = selector(147, 86, EncoderMenu.D_RECIPE_INDEX, EncoderMenu.BTN_RECIPE_PREV, "recipe.prev", "recipe.next");
+        infusion = selector(65, 22, EncoderMenu.D_RECIPE_INDEX, EncoderMenu.BTN_RECIPE_PREV, "recipe.prev", "recipe.next");
+        for (int i = 0; i < STATS.length; i++) {
+            decrease[i] = statButton(i, false);
+            increase[i] = statButton(i, true);
+        }
+        auto = button(126, 88, 43, 15, tr("auto"), tr("auto.tooltip"), () -> sendButton(EncoderMenu.BTN_AUTO_STATS));
+        encode = button(31, 118, 114, 20, tr("encode"), tr("encode.tooltip"),
+            () -> sendButton(chain() ? EncoderMenu.BTN_ENCODE_CHAIN : EncoderMenu.BTN_ENCODE));
+        updateControls();
     }
 
-    @Override
-    protected boolean isDarkSlot(Slot slot) {
-        return slot.y >= PANEL_Y0 && slot.y < PANEL_Y1;
-    }
+    private final class ChoiceButton extends AE2Button {
+        private boolean selected;
 
-    // ------------------------------------------------------------------------------------------------------------
-    // Background
+        ChoiceButton(int x, int y, int w, Component name, Component tip, int id) {
+            super(leftPos + x, topPos + y, w, 17, name, b -> sendButton(id));
+            setTooltip(Tooltip.create(tip));
+        }
 
-    @Override
-    protected void extractPanel(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
-        drawInset(g, x + PANEL_X0, y + PANEL_Y0, x + PANEL_X1, y + PANEL_Y1);
-        // Subtle etched vertical divider separating the sample column from the recipe view
-        g.fill(x + 36, y + PANEL_Y0 + 4, x + 37, y + PANEL_Y1 - 4, 0xFF14161E);
-        g.fill(x + 37, y + PANEL_Y0 + 4, x + 38, y + PANEL_Y1 - 4, 0xFF323646);
-
-        // Mode tabs seamlessly joining into the dark display panel
-        int mode = menu.mode();
-        for (int i = 0; i < 3; i++) {
-            int tx = x + 8 + i * 66;
-            int ty = y + 17;
-            if (i == mode) {
-                // 1px notched top border seamlessly opening into the dark display inset
-                g.fill(tx + 1, ty, tx + 61, ty + 1, INSET_FRAME);
-                g.fill(tx, ty + 1, tx + 1, y + PANEL_Y0 + 1, INSET_FRAME);
-                g.fill(tx + 61, ty + 1, tx + 62, y + PANEL_Y0 + 1, INSET_FRAME);
-                // Continuous dark slate fill covering the inset's top rim underneath the active tab
-                g.fill(tx + 1, ty + 1, tx + 61, y + PANEL_Y0 + 2, INSET_BG);
-                // Top Arcane Fluix accent glow strip
-                g.fill(tx + 2, ty + 1, tx + 60, ty + 3, ACCENT);
-                g.fill(tx + 2, ty + 1, tx + 60, ty + 2, 0x45FFFFFF);
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float partial) {
+            if (selected) {
+                g.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(true, true), getX(), getY(), width, height);
+                renderButtonText(g, font, 2, text, 0);
             } else {
-                boolean hover = inside(8 + i * 66, 17, 62, 16, mouseX, mouseY);
-                int border = hover ? 0xFF565E70 : 0xFF454B5A;
-                int fill = hover ? 0xFFB6BDCB : 0xFFA2A9B8;
-                int topBevel = hover ? 0xFFE2E6F0 : 0xFFCDD3DF;
-                g.fill(tx + 1, ty + 2, tx + 61, ty + 3, border);
-                g.fill(tx, ty + 3, tx + 1, y + PANEL_Y0, border);
-                g.fill(tx + 61, ty + 3, tx + 62, y + PANEL_Y0, border);
-                g.fill(tx + 1, ty + 3, tx + 61, y + PANEL_Y0, fill);
-                g.fill(tx + 1, ty + 3, tx + 61, ty + 4, topBevel);
-                if (hover) {
-                    g.fill(tx + 2, ty + 3, tx + 60, ty + 4, blendColor(topBevel, ACCENT, 0.35F));
-                }
+                super.extractContents(g, mx, my, partial);
             }
         }
-
-        // Status banner
-        int[] colors = statusColors();
-        drawBanner(g, x + PANEL_X0, y + 117, x + PANEL_X1, y + 129, colors[2], colors[0]);
     }
 
-    /** {background, text, border} of the status banner. */
-    private int[] statusColors() {
-        EncoderStatus status = menu.status();
-        if (!status.isOk()) {
-            return new int[] { 0xFF441F24, 0xFFFFA8AC, 0xFF8C363C };
-        }
-        if (!menu.canEncode()) {
-            return new int[] { 0xFF42381E, 0xFFF4DC8C, 0xFF8A722E };
-        }
-        return new int[] { 0xFF1F3E28, 0xFF98F2A6, 0xFF387E48 };
+    private boolean chain() {
+        return menu.mode() == MODE_UPGRADE && minecraft.hasShiftDown();
     }
 
-    // ------------------------------------------------------------------------------------------------------------
-    // Foreground
+    private boolean hasInfusion() {
+        return menu.mode() == MODE_INFUSION && menu.get(EncoderMenu.D_RECIPE_COUNT) > 0;
+    }
+
+    private AE2Button statButton(int stat, boolean plus) {
+        int id = EncoderMenu.BTN_STAT + stat * 4 + (plus ? 1 : 0);
+        return button(plus ? 155 : 140, FIRST_STAT_Y + stat * 15 - 3, 14, 14,
+            Component.literal(plus ? "+" : "-"), tr("stat.tooltip"),
+            () -> sendButton(id + (minecraft.hasShiftDown() ? 2 : 0)));
+    }
+
+    /** Index and count are adjacent in the synced menu, as are the two direction commands. */
+    private Selector selector(int cx, int y, int index, int previous, String back, String forward) {
+        var prev = button(cx - 22, y, 12, 15, Component.literal("<"), tr(back),
+            () -> sendButton(previous));
+        var next = button(cx + 10, y, 12, 15, Component.literal(">"), tr(forward),
+            () -> sendButton(previous + 1));
+        return new Selector(prev, next, index, cx, y);
+    }
+
+    private record Selector(AE2Button prev, AE2Button next, int index, int x, int y) {
+        void show(boolean visible) {
+            prev.visible = next.visible = visible;
+        }
+    }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        super.extractLabels(g, mouseX, mouseY);
-        zones.clear();
-        drawTabs(g, mouseX, mouseY);
-        drawGhostHints(g);
-        centeredFit(g, Component.translatable("gui.ae2apotheotic.sample"), 22, 60, 28, TEXT_DIM);
-        switch (menu.mode()) {
-            case EncoderBlockEntity.MODE_UPGRADE -> drawUpgrade(g, mouseX, mouseY);
-            case EncoderBlockEntity.MODE_CRUSH -> drawCrush(g, mouseX, mouseY);
-            default -> drawInfusion(g, mouseX, mouseY);
-        }
-        drawStatus(g);
-        drawEncodeButton(g, mouseX, mouseY);
+    public void extractContents(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        updateControls();
+        super.extractContents(g, mx, my, partial);
     }
 
-    private void drawGhostHints(GuiGraphicsExtractor g) {
-        int mode = Mth.clamp(menu.mode(), 0, 2);
+    private void updateControls() {
+        int mode = menu.mode();
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setSelected(mode == i);
+        }
+        for (int i = 0; i < purities.length; i++) {
+            var button = purities[i];
+            button.selected = menu.get(EncoderMenu.D_PURITY) == i;
+            button.visible = mode != MODE_INFUSION && !(mode == MODE_CRUSH && crushMode() == CrushMode.ANY);
+            button.active = menu.get(EncoderMenu.D_PURITY) >= 0 && i >= menu.get(EncoderMenu.D_PURITY_MIN)
+                && i <= menu.get(EncoderMenu.D_PURITY_MAX);
+        }
+        for (int i = 0; i < crushing.length; i++) {
+            crushing[i].visible = mode == MODE_CRUSH;
+            crushing[i].selected = menu.get(EncoderMenu.D_CRUSH_MODE) == i;
+        }
+        left.show(mode == MODE_UPGRADE && menu.get(EncoderMenu.D_LEFT_COUNT) > 1);
+        right.show(mode == MODE_UPGRADE && menu.get(EncoderMenu.D_RIGHT_COUNT) > 1);
+        recipe.show(mode == MODE_UPGRADE && menu.get(EncoderMenu.D_RECIPE_COUNT) > 1);
+        infusion.show(mode == MODE_INFUSION && menu.get(EncoderMenu.D_RECIPE_COUNT) > 1);
+        auto.visible = hasInfusion();
+        for (int i = 0; i < STATS.length; i++) {
+            decrease[i].visible = increase[i].visible = auto.visible;
+            int value = menu.get(EncoderMenu.D_ETERNA + i);
+            decrease[i].active = value > 0;
+            increase[i].active = value < 100;
+        }
+        encode.active = menu.canEncode();
+        encode.setMessage(tr(chain() ? "encode.chain" : "encode"));
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        super.extractBackground(g, mx, my, partial);
+        for (int i = 0; i <= EncoderMenu.SLOT_OUTPUT; i++) {
+            var slot = menu.getSlot(i);
+            slots(g, leftPos + slot.x, topPos + slot.y, 1, 1);
+        }
+        // Read-only ingredient and result wells from AE2's pattern encoding terminal.
+        boolean table = menu.mode() == MODE_INFUSION;
+        if (!table) {
+            Blitter.texture("guis/pattern.png").src(7, 85, 126, 27).dest(leftPos + 7, topPos + 56, 162, 27).blit(g);
+            Blitter.texture("guis/pattern.png").src(7, 152, 110, 1).dest(leftPos + 7, topPos + 83, 162, 1).blit(g);
+            ingredient(g, 11, 63);
+            if (menu.mode() == MODE_UPGRADE) {
+                ingredient(g, 44, 63);
+                ingredient(g, 92, 63);
+            }
+            Blitter.texture("guis/pattern_modes.png").src(64, 25, 26, 16).dest(leftPos + 113, topPos + 63).blit(g);
+        } else {
+            ingredient(g, 110, 22);
+        }
+        Blitter.texture("guis/pattern_modes.png").src(94, 21, 24, 24)
+            .dest(leftPos + (table ? 144 : 142), topPos + (table ? 18 : 59)).blit(g);
+    }
+
+    private void ingredient(GuiGraphicsExtractor g, int x, int y) {
+        Blitter.texture("guis/pattern_modes.png").src(6, 6, 18, 18).dest(leftPos + x - 1, topPos + y - 1).blit(g);
+    }
+
+    @Override
+    protected int titleWidth() {
+        return 96;
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
+        super.extractLabels(g, mx, my);
+        var name = tr("mode." + MODES[menu.mode()]);
+        label(g, name, 168 - Math.min(62, font.width(name)), 6, 62, text, mx, my);
         if (!menu.getSlot(EncoderMenu.SLOT_SAMPLE).hasItem()) {
-            ItemStack sampleGhost = mode == EncoderBlockEntity.MODE_INFUSION ? ghostInfusionSample : tabIcons[0];
-            PipelinedRenderer.ghostFakeItem(g, sampleGhost, 14, 40);
+            PipelinedRenderer.ghostFakeItem(g, menu.mode() == MODE_INFUSION ? book : modes[0], 8, 22);
+            if (inside(7, 21, 18, 18, mx, my)) {
+                tooltip(g, tr("sample.tooltip"), mx, my);
+            }
         }
         if (!menu.getSlot(EncoderMenu.SLOT_BLANK).hasItem()) {
-            PipelinedRenderer.ghostFakeItem(g, ghostBlank, 24, 133);
+            icon(g, Icon.BACKGROUND_BLANK_PATTERN, 8, 120);
+            if (inside(7, 119, 18, 18, mx, my)) {
+                tooltip(g, tr("blank.tooltip"), mx, my);
+            }
         }
         if (!menu.getSlot(EncoderMenu.SLOT_OUTPUT).hasItem()) {
-            PipelinedRenderer.ghostFakeItem(g, ghostOutputs[mode], 168, 133);
+            icon(g, Icon.BACKGROUND_ENCODED_PATTERN, 152, 120);
         }
+        if (menu.mode() == MODE_INFUSION) {
+            drawInfusion(g, mx, my);
+        } else {
+            drawGem(g, mx, my);
+        }
+        EncoderStatus status = menu.status();
+        Component feedback = status.isOk() && !menu.canEncode()
+            ? tr(menu.getSlot(EncoderMenu.SLOT_OUTPUT).hasItem() ? "status.output_full" : "status.need_blank")
+            : status.text();
+        int color = status.isOk() ? (menu.canEncode() ? GOOD : WARNING) : status == EncoderStatus.NO_SAMPLE ? text : error;
+        centered(g, feedback, 88, 107, 162, color, mx, my);
     }
 
-    private void drawTabs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        int mode = menu.mode();
-        for (int i = 0; i < 3; i++) {
-            int tx = 8 + i * 66;
-            boolean active = i == mode;
-            boolean hover = !active && inside(tx, 17, 62, 16, mouseX, mouseY);
-            int iy = active ? 17 : 18;
-            g.fakeItem(tabIcons[i], tx + 2, iy);
-            int color = active ? TEXT_LIGHT : hover ? 0xFF1A1E28 : TEXT;
-            fitText(g, Component.translatable("gui.ae2apotheotic.mode." + MODES[i]), tx + 19, iy + 5, 41, color);
-            int target = i;
-            zones.add(new Zone(tx, 17, 62, 16, Component.translatable("gui.ae2apotheotic.mode." + MODES[i] + ".tooltip"),
-                active ? null : rel -> sendButton(EncoderMenu.BTN_MODE + target)));
-        }
+    private CrushMode crushMode() {
+        return CrushMode.byId(menu.get(EncoderMenu.D_CRUSH_MODE));
     }
 
-    // ---- upgrade ----
-
-    private void drawUpgrade(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        int ordinal = menu.get(EncoderMenu.D_PURITY);
-        if (ordinal >= 0) {
-            drawPurityChips(g, mouseX, mouseY, ordinal, true);
-            if (ordinal < Purity.values().length - 1) {
-                Purity from = Purity.values()[ordinal];
-                Component left = from.toComponent();
-                Component right = from.next().toComponent();
-                int lw = font.width(left);
-                int rw = font.width(right);
-                int total = lw + 16 + rw;
-                if (total <= 156) {
-                    int startX = 121 - total / 2;
-                    g.text(font, left, startX, 51, TEXT_LIGHT, false);
-                    drawSmallArrowRight(g, startX + lw + 5, 54, TEXT_DIM);
-                    g.text(font, right, startX + lw + 16, 51, TEXT_LIGHT, false);
-                } else {
-                    MutableComponent text = from.toComponent()
-                        .append(Component.literal(" -> ").withStyle(ChatFormatting.GRAY))
-                        .append(from.next().toComponent());
-                    centeredFit(g, text, 121, 51, 156, TEXT_LIGHT);
+    private void drawGem(GuiGraphicsExtractor g, int mx, int my) {
+        int selected = menu.get(EncoderMenu.D_PURITY);
+        boolean upgrade = menu.mode() == MODE_UPGRADE;
+        if (purities[0].visible) {
+            for (int i = 0; i < purities.length; i++) {
+                int x = 32 + i * 23;
+                if (purities[i].active || (upgrade && selected >= 0 && i == selected + 1)) {
+                    g.fill(x + 2, 38, x + 19, 40, 0xFF000000 | PURITIES[i].getColor().getValue());
                 }
             }
+        } else {
+            centered(g, tr("crush_mode.any"), 100, 26, 134, WARNING, mx, my);
         }
-        drawPlus(g, 69, 74, TEXT_DIM);
-        drawPlus(g, 103, 74, TEXT_DIM);
-        drawArrowRight(g, 134, 170, 74, 0xFFA4ACC0);
-        drawSelector(g, mouseX, mouseY, 78, EncoderMenu.D_LEFT_INDEX, EncoderMenu.D_LEFT_COUNT,
-            EncoderMenu.BTN_LEFT_PREV, EncoderMenu.BTN_LEFT_NEXT, "gui.ae2apotheotic.material.left");
-        drawSelector(g, mouseX, mouseY, 112, EncoderMenu.D_RIGHT_INDEX, EncoderMenu.D_RIGHT_COUNT,
-            EncoderMenu.BTN_RIGHT_PREV, EncoderMenu.BTN_RIGHT_NEXT, "gui.ae2apotheotic.material.right");
-        drawSelector(g, mouseX, mouseY, 176, EncoderMenu.D_RECIPE_INDEX, EncoderMenu.D_RECIPE_COUNT,
-            EncoderMenu.BTN_RECIPE_PREV, EncoderMenu.BTN_RECIPE_NEXT, "gui.ae2apotheotic.recipe.next");
-        boolean selectors = menu.get(EncoderMenu.D_LEFT_COUNT) > 1 || menu.get(EncoderMenu.D_RIGHT_COUNT) > 1 || menu.get(EncoderMenu.D_RECIPE_COUNT) > 1;
-        if (menu.get(EncoderMenu.D_PURITY) >= 0 && !selectors) {
-            fitText(g, Component.translatable("gui.ae2apotheotic.chain_hint"), CONTENT_X, 104, 160, 0xFF82899C);
+        if (selected >= 0 && selected < PURITIES.length) {
+            var from = PURITIES[selected];
+            String desc = from.toComponent().getString();
+            if (upgrade && selected + 1 < PURITIES.length) {
+                desc += " → " + from.next().toComponent().getString();
+            }
+            centered(g, Component.literal(desc), 88, 46, 162, text, mx, my);
+        } else if (upgrade || crushMode() == CrushMode.EXACT) {
+            centered(g, tr("sample.gem"), 88, 46, 162, text, mx, my);
+        } else {
+            centered(g, tr("crush.any_hint"), 88, 46, 162, WARNING, mx, my);
+        }
+        if (upgrade) {
+            g.text(font, "+", 33, 67, text, false);
+            g.text(font, "+", 73, 67, text, false);
+            drawCounter(g, left, mx, my);
+            drawCounter(g, right, mx, my);
+            drawCounter(g, recipe, mx, my);
+            if (!left.prev.visible && !right.prev.visible && !recipe.prev.visible) {
+                centered(g, tr("chain_hint"), 88, 89, 162, text, mx, my);
+            }
+        } else if (menu.status().isOk()) {
+            int dust = menu.resultCount();
+            centered(g, dust == 1 ? tr("crush.ratio.one") : tr("crush.ratio.many", dust), 70, 67, 82, text, mx, my);
         }
     }
 
-    /** Under a preview slot at x: crisp pixel prev/next chevrons and "i/n" counter. */
-    private void drawSelector(GuiGraphicsExtractor g, int mouseX, int mouseY, int slotX, int indexData, int countData, int prevBtn,
-        int nextBtn, String tooltipKey) {
-        int count = menu.get(countData);
-        if (count <= 1) {
+    private void drawCounter(GuiGraphicsExtractor g, Selector selector, int mx, int my) {
+        if (selector.prev.visible) {
+            int value = menu.get(selector.index) + 1;
+            String number = value + "/" + menu.get(selector.index + 1);
+            boolean compact = font.width(number) > 20;
+            centered(g, Component.literal(compact ? String.valueOf(value) : number), selector.x, selector.y + 4, 20, text, mx, my);
+            if (compact && inside(selector.x - 10, selector.y, 20, 15, mx, my)) {
+                tooltip(g, Component.literal(number), mx, my);
+            }
+        }
+    }
+
+    private void drawInfusion(GuiGraphicsExtractor g, int mx, int my) {
+        g.text(font, "→", 131, 26, text, false);
+        if (!hasInfusion()) {
+            centered(g, tr("sample"), 65, 26, 74, text, mx, my);
+            var lines = font.split(tr("infusion.hint"), 154);
+            for (int i = 0; i < lines.size(); i++) {
+                var line = lines.get(i);
+                g.text(font, line, 88 - font.width(line) / 2, 60 + i * 10, text, false);
+            }
             return;
         }
-        Component tooltip = Component.translatable(tooltipKey);
-        iconZone(g, mouseX, mouseY, slotX - 2, 86, 9, 10, tooltip, rel -> sendButton(prevBtn), false,
-            (cx, cy, col) -> drawChevronLeft(g, cx, cy, col));
-        iconZone(g, mouseX, mouseY, slotX + 9, 86, 9, 10, tooltip, rel -> sendButton(nextBtn), false,
-            (cx, cy, col) -> drawChevronRight(g, cx, cy, col));
-        centeredText(g, Component.literal((menu.get(indexData) + 1) + "/" + count), slotX + 8, 98, TEXT_DIM);
-    }
-
-    private void drawPurityChips(GuiGraphicsExtractor g, int mouseX, int mouseY, int selected, boolean upgrade) {
-        int min = menu.get(EncoderMenu.D_PURITY_MIN);
-        int max = menu.get(EncoderMenu.D_PURITY_MAX);
-        Purity[] purities = Purity.values();
-        for (int i = 0; i < purities.length; i++) {
-            int cx = CONTENT_X + 3 + i * 26;
-            int cy = 38;
-            boolean enabled = i >= min && i <= max;
-            boolean isFrom = i == selected;
-            boolean isTo = upgrade && i == selected + 1;
-            boolean hover = enabled && inside(cx, cy, 22, 10, mouseX, mouseY);
-
-            int gemColor = 0xFF000000 | purities[i].getColor().getValue();
-            int border = isFrom ? 0xFFFFFFFF : isTo ? ACCENT_HOVER : hover ? 0xFFC2CAD8 : enabled ? 0xFF141720 : 0xFF282C38;
-
-            // 1px notched faceted gemstone badge
-            g.fill(cx + 1, cy, cx + 21, cy + 10, border);
-            g.fill(cx, cy + 1, cx + 22, cy + 9, border);
-            g.fill(cx + 1, cy + 1, cx + 21, cy + 9, gemColor);
-            // Faceted bevel highlight & shade
-            g.fill(cx + 2, cy + 1, cx + 20, cy + 3, 0x3CFFFFFF);
-            g.fill(cx + 2, cy + 7, cx + 20, cy + 9, 0x3C000000);
-            if (!enabled && !isTo) {
-                g.fill(cx + 1, cy + 1, cx + 21, cy + 9, 0xB8181A22);
-            } else {
-                // Crisp gem facet glint
-                g.fill(cx + 3, cy + 2, cx + 6, cy + 3, 0x70FFFFFF);
-            }
-            if (isFrom || isTo) {
-                g.fill(cx + 1, cy + 8, cx + 21, cy + 9, isFrom ? 0xFFFFFFFF : ACCENT_HOVER);
-            }
-            // Crisp tiny chevron between from -> to chips in upgrade mode
-            if (isFrom && upgrade && i + 1 < purities.length) {
-                drawChevronRight(g, cx + 24, cy + 5, 0xFFE4E8F5);
-            }
-            int target = i;
-            zones.add(new Zone(cx, cy, 22, 10, purities[i].toComponent(), enabled ? rel -> sendButton(EncoderMenu.BTN_PURITY_SET + target) : null));
-        }
-    }
-
-    // ---- crush ----
-
-    private void drawCrush(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        int ordinal = menu.get(EncoderMenu.D_PURITY);
-        int yield;
-        if (ordinal >= 0 && ordinal < Purity.values().length) {
-            drawPurityChips(g, mouseX, mouseY, ordinal, false);
-            centeredFit(g, Purity.values()[ordinal].toComponent(), 121, 51, 156, TEXT_LIGHT);
-            yield = GemCrushEncoding.dustYield(Purity.values()[ordinal]);
+        if (infusion.prev.visible) {
+            drawCounter(g, infusion, mx, my);
         } else {
-            centeredFit(g, Component.translatable("gui.ae2apotheotic.crush_mode.any"), 121, 44, 156, TEXT_LIGHT);
-            yield = GemCrushEncoding.dustYield(Purity.CRACKED);
+            centered(g, tr("recipe.counter", 1, 1), 66, 26, 77, text, mx, my);
         }
-        Component ratio = yield == 1
-            ? Component.translatable("gui.ae2apotheotic.crush.ratio.one")
-            : Component.translatable("gui.ae2apotheotic.crush.ratio.many", yield);
-        centeredFit(g, ratio, 117, 63, 100, TEXT_DIM);
-        drawArrowRight(g, 66, 170, 74, 0xFFA4ACC0);
-
-        GemCrushEncoding.CrushMode current = GemCrushEncoding.CrushMode.byId(menu.get(EncoderMenu.D_CRUSH_MODE));
-        String[] keys = { "exact", "same_purity", "any" };
-        for (int i = 0; i < 3; i++) {
-            GemCrushEncoding.CrushMode mode = GemCrushEncoding.CrushMode.byId(i);
-            Component full = switch (mode) {
-                case EXACT -> Component.translatable("gui.ae2apotheotic.crush_mode.exact");
-                case SAME_PURITY -> Component.translatable("gui.ae2apotheotic.crush_mode.same_purity", purityName());
-                case ANY -> Component.translatable("gui.ae2apotheotic.crush_mode.any");
-            };
-            Component tooltip = Component.empty().append(full).append("\n")
-                .append(Component.translatable("gui.ae2apotheotic.crush_mode.tooltip").withStyle(ChatFormatting.GRAY));
-            int target = i;
-            flatZone(g, mouseX, mouseY, CONTENT_X + 3 + i * 52, 92, 50, 14,
-                Component.translatable("gui.ae2apotheotic.crush_mode.short." + keys[i]), tooltip,
-                rel -> sendButton(EncoderMenu.BTN_CRUSH_SET + target), mode == current);
+        for (int i = 0; i < STATS.length; i++) {
+            drawStat(g, i, mx, my);
         }
+        label(g, tr("xp_cost", menu.xpCost()), 8, 92, 114, GOOD, mx, my);
     }
 
-    private Component purityName() {
-        int ordinal = menu.get(EncoderMenu.D_PURITY);
-        return ordinal >= 0 && ordinal < Purity.values().length ? Purity.values()[ordinal].toComponent() : Component.literal("?");
-    }
+    private void drawStat(GuiGraphicsExtractor g, int index, int mx, int my) {
+        int y = FIRST_STAT_Y + index * 15;
+        int value = menu.get(EncoderMenu.D_ETERNA + index);
+        int min = Math.max(0, menu.get(EncoderMenu.D_REQ_ETERNA + index));
+        int max = menu.get(EncoderMenu.D_MAX_ETERNA + index);
+        int upper = max == EncoderLogic.NO_VALUE ? 1000 : max;
+        int cap = index == 0 ? menu.get(EncoderMenu.D_PLAYER_MAX_ETERNA) : 100;
+        boolean valid = value * 10 >= min && value * 10 <= upper && value <= cap;
+        var stat = tr(STATS[index]);
+        label(g, stat, 8, y, 39, text, mx, my);
+        String amount = String.valueOf(value);
+        g.text(font, amount, 137 - font.width(amount), y, valid ? text : error, false);
 
-    // ---- infusion ----
-
-    private void drawInfusion(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        int count = menu.get(EncoderMenu.D_RECIPE_COUNT);
-        if (count > 1) {
-            iconZone(g, mouseX, mouseY, CONTENT_X, 41, 11, 12, Component.translatable("gui.ae2apotheotic.recipe.prev"),
-                rel -> sendButton(EncoderMenu.BTN_RECIPE_PREV), false, (cx, cy, col) -> drawChevronLeft(g, cx, cy, col));
-            iconZone(g, mouseX, mouseY, 141, 41, 11, 12, Component.translatable("gui.ae2apotheotic.recipe.next"),
-                rel -> sendButton(EncoderMenu.BTN_RECIPE_NEXT), false, (cx, cy, col) -> drawChevronRight(g, cx, cy, col));
+        boolean hover = inside(BAR_X - 1, y - 2, BAR_WIDTH + 2, 12, mx, my);
+        g.fill(BAR_X - 1, y - 1, BAR_X + BAR_WIDTH + 1, y + 8, hover ? selection : text);
+        g.fill(BAR_X, y, BAR_X + BAR_WIDTH, y + 7, 0xFF696F88);
+        int thumb = barX(value * 10);
+        g.fill(BAR_X, y, thumb, y + 7, STAT_COLORS[index]);
+        g.fill(barX(min), y + 6, barX(upper) + 1, y + 8, 0xFF26593F);
+        if (cap < 100) {
+            g.fill(barX(cap * 10), y - 2, barX(cap * 10) + 1, y + 7, error);
         }
-        if (count > 0) {
-            centeredFit(g, Component.translatable("gui.ae2apotheotic.recipe.counter", menu.get(EncoderMenu.D_RECIPE_INDEX) + 1, count),
-                96, 43, 84, TEXT_LIGHT);
-        } else {
-            centeredFit(g, Component.translatable("gui.ae2apotheotic.infusion.hint"), 96, 43, 110, TEXT_DIM);
-            return;
-        }
-        drawSmallArrowRight(g, 175, 48, 0xFFA4ACC0);
-
-        int[] values = { menu.get(EncoderMenu.D_ETERNA), menu.get(EncoderMenu.D_QUANTA), menu.get(EncoderMenu.D_ARCANA) };
-        int[] mins = { menu.get(EncoderMenu.D_REQ_ETERNA), menu.get(EncoderMenu.D_REQ_QUANTA), menu.get(EncoderMenu.D_REQ_ARCANA) };
-        int[] maxs = { menu.get(EncoderMenu.D_MAX_ETERNA), menu.get(EncoderMenu.D_MAX_QUANTA), menu.get(EncoderMenu.D_MAX_ARCANA) };
-        for (int stat = 0; stat < 3; stat++) {
-            drawStatBar(g, mouseX, mouseY, stat, values[stat], mins[stat], maxs[stat]);
-        }
-        drawBitmap(g, CONTENT_X, 103, ICON_XP, 0xFF70D44B, 0xFFA8F57A);
-        fitText(g, Component.translatable("gui.ae2apotheotic.xp_cost", menu.xpCost()), CONTENT_X + 7, 102, 108, 0xFFE8D068);
-        flatZone(g, mouseX, mouseY, 158, 100, 42, 12, Component.translatable("gui.ae2apotheotic.auto"),
-            Component.translatable("gui.ae2apotheotic.auto.tooltip"), rel -> sendButton(EncoderMenu.BTN_AUTO_STATS), false);
-    }
-
-    private void drawStatBar(GuiGraphicsExtractor g, int mouseX, int mouseY, int stat, int value, int min10, int max10) {
-        int y = STAT_ROWS[stat];
-        int color = STAT_COLORS[stat];
-        drawBitmap(g, CONTENT_X, y + 1, STAT_EMBLEMS[stat], color, STAT_BRIGHT[stat]);
-        fitText(g, Component.translatable("gui.ae2apotheotic." + STAT_KEYS[stat]), CONTENT_X + 7, y, 31, color);
-
-        boolean barHover = inside(BAR_X, y - 1, BAR_W, 9, mouseX, mouseY);
-        // Bar frame + recessed slate track
-        g.fill(BAR_X - 1, y - 1, BAR_X + BAR_W + 1, y + 8, barHover ? 0xFF565E72 : 0xFF0E1016);
-        g.fill(BAR_X, y, BAR_X + BAR_W, y + 7, 0xFF161820);
-
-        // Recipe target acceptance range + boundary ticks
-        int lo = min10 == EncoderLogic.NO_VALUE ? 0 : min10;
-        int hi = max10 == EncoderLogic.NO_VALUE ? 1000 : max10;
-        int zx0 = BAR_X + Math.round(BAR_W * Math.min(lo, 1000) / 1000F);
-        int zx1 = BAR_X + Math.round(BAR_W * Math.min(hi, 1000) / 1000F);
-        if (zx1 > zx0) {
-            g.fill(zx0, y, zx1, y + 7, 0x3A46D86E);
-            g.fill(zx0, y + 6, zx1, y + 7, 0xFF42C868);
-            if (zx0 > BAR_X) {
-                g.fill(zx0, y - 1, zx0 + 1, y + 8, 0xCC6AE88A);
+        g.fill(thumb, y - 1, thumb + 1, y + 8, 0xFFFFFFFF);
+        if (hover) {
+            String range = max == EncoderLogic.NO_VALUE ? "≥ " + decimal(min) : decimal(min) + " – " + decimal(max);
+            var tip = Component.empty().append(tr("stat.bar", stat, range));
+            if (index == 0) {
+                tip.append("\n").append(tr("max_eterna", cap));
             }
-            if (zx1 < BAR_X + BAR_W) {
-                g.fill(zx1 - 1, y - 1, zx1, y + 8, 0xCC6AE88A);
-            }
+            tooltip(g, tip, mx, my);
         }
-
-        // Smooth layered stat value fill
-        int vx = BAR_X + Math.round(BAR_W * value / 100F);
-        if (vx > BAR_X) {
-            g.fill(BAR_X, y + 1, vx, y + 3, (STAT_BRIGHT[stat] & 0x00FFFFFF) | 0xCC000000);
-            g.fill(BAR_X, y + 3, vx, y + 6, (color & 0x00FFFFFF) | 0xA8000000);
-        }
-
-        // Player max Eterna cap marker
-        if (stat == 0) {
-            int maxEterna = menu.get(EncoderMenu.D_PLAYER_MAX_ETERNA);
-            if (maxEterna < 100) {
-                int mx = BAR_X + Math.round(BAR_W * maxEterna / 100F);
-                g.fill(mx, y - 1, mx + 1, y + 8, 0xFFFF4A4A);
-                g.fill(mx - 1, y - 2, mx + 2, y - 1, 0xFFFF7070);
-            }
-        }
-
-        // Value thumb indicator
-        int thumbX = Math.min(vx, BAR_X + BAR_W - 1);
-        g.fill(thumbX, y - 1, thumbX + 1, y + 8, 0xFFFFFFFF);
-        if (barHover) {
-            g.fill(Math.max(BAR_X, thumbX - 1), y - 2, Math.min(BAR_X + BAR_W, thumbX + 2), y - 1, 0xFFFFFFFF);
-            g.fill(Math.max(BAR_X, thumbX - 1), y + 8, Math.min(BAR_X + BAR_W, thumbX + 2), y + 9, 0xFFFFFFFF);
-        }
-
-        boolean inRange = value * 10 >= lo && value * 10 <= hi;
-        Component tooltip = Component.translatable("gui.ae2apotheotic.stat.bar", Component.translatable("gui.ae2apotheotic." + STAT_KEYS[stat]),
-            rangeText(min10, max10));
-        zones.add(new Zone(BAR_X, y - 1, BAR_W, 9, tooltip,
-            rel -> sendButton(EncoderMenu.BTN_STAT_SET + stat * 101 + Math.round((float) Math.clamp(rel, 0, 1) * 100))));
-
-        String text = String.valueOf(value);
-        g.text(font, text, 173 - font.width(text), y, inRange ? TEXT_LIGHT : 0xFFFF7474, false);
-        Component stepTip = Component.translatable("gui.ae2apotheotic.stat.tooltip");
-        iconZone(g, mouseX, mouseY, 175, y - 2, 12, 11, stepTip,
-            rel -> sendButton(EncoderMenu.BTN_STAT + stat * 4 + (shiftDown() ? 2 : 0)), false,
-            (cx, cy, col) -> drawMinus(g, cx, cy, col));
-        iconZone(g, mouseX, mouseY, 188, y - 2, 12, 11, stepTip,
-            rel -> sendButton(EncoderMenu.BTN_STAT + stat * 4 + (shiftDown() ? 3 : 1)), false,
-            (cx, cy, col) -> drawPlus(g, cx, cy, col));
     }
 
-    private static String fmt(int tenths) {
-        return tenths % 10 == 0 ? String.valueOf(tenths / 10) : String.format("%.1f", tenths / 10.0F);
+    private static int barX(int tenths) {
+        return BAR_X + Math.round((BAR_WIDTH - 1) * Math.clamp(tenths, 0, 1000) / 1000f);
     }
 
-    private static String rangeText(int min10, int max10) {
-        String min = min10 == EncoderLogic.NO_VALUE ? "0" : fmt(min10);
-        return max10 == EncoderLogic.NO_VALUE ? "≥ " + min : min + " – " + fmt(max10);
+    private static String decimal(int tenths) {
+        return tenths % 10 == 0 ? String.valueOf(tenths / 10) : String.format("%.1f", tenths / 10.0);
     }
-
-    // ---- status and encode ----
-
-    private void drawStatus(GuiGraphicsExtractor g) {
-        EncoderStatus status = menu.status();
-        Component text = status.isOk() && !menu.canEncode()
-            ? Component.translatable(menu.getSlot(EncoderMenu.SLOT_OUTPUT).hasItem()
-                ? "gui.ae2apotheotic.status.output_full"
-                : "gui.ae2apotheotic.status.need_blank")
-            : status.text();
-        centeredFit(g, text, imageWidth / 2, 119, PANEL_X1 - PANEL_X0 - 10, statusColors()[1]);
-    }
-
-    private void drawEncodeButton(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        int x = 48;
-        int y = 131;
-        int w = 112;
-        int h = 20;
-        boolean enabled = menu.canEncode();
-        boolean hover = enabled && inside(x, y, w, h, mouseX, mouseY);
-        boolean chain = shiftDown() && menu.mode() == EncoderBlockEntity.MODE_UPGRADE;
-        float flash = encodeFlashTicks / (float) FLASH_TICKS;
-
-        int base = chain ? CHAIN_GOLD : ACCENT;
-        int hov = chain ? CHAIN_HOVER : ACCENT_HOVER;
-        int border = chain ? CHAIN_DARK : ACCENT_DARK;
-        // Keep the button visibly glowing during the brief confirmation flash even right after blank/output updates
-        drawAccentButton(g, x, y, w, h, base, hov, border, hover, enabled || encodeFlashTicks > 0, flash);
-
-        Component label = Component.translatable(chain ? "gui.ae2apotheotic.encode.chain" : "gui.ae2apotheotic.encode");
-        int textColor = (enabled || encodeFlashTicks > 0) ? 0xFFFFFFFF : 0xFFA4ABB8;
-        int lw = font.width(label);
-        if (lw + 16 <= w - 8) {
-            int startX = x + (w - (lw + 10)) / 2;
-            if (encodeFlashTicks > 0) {
-                drawCheckmark(g, startX, y + 7, 0xFFFFFFFF);
-            } else {
-                drawSmallArrowRight(g, startX, y + 9, textColor);
-            }
-            g.text(font, label, startX + 10, y + 6, textColor, false);
-        } else {
-            centeredFit(g, label, x + w / 2, y + 6, w - 8, textColor);
-        }
-
-        // Crisp pixel chevrons flowing from Blank Pattern -> Encode -> Encoded Output
-        int chevronCol = enabled ? (chain ? CHAIN_GOLD : ACCENT) : TEXT_GRAY;
-        drawChevronRight(g, 44, 141, chevronCol);
-        drawChevronRight(g, 163, 141, chevronCol);
-
-        zones.add(new Zone(x, y, w, h, Component.translatable("gui.ae2apotheotic.encode.tooltip"),
-            enabled ? rel -> {
-                encodeFlashTicks = FLASH_TICKS;
-                sendButton(chain ? EncoderMenu.BTN_ENCODE_CHAIN : EncoderMenu.BTN_ENCODE);
-            } : null));
-    }
-
-    /** Draws a flat beveled text button and registers it as a zone. */
-    private void flatZone(GuiGraphicsExtractor g, int mouseX, int mouseY, int x, int y, int w, int h, Component label, @Nullable Component tooltip,
-        ClickAction action, boolean selected) {
-        drawFlatButton(g, x, y, w, h, label, inside(x, y, w, h, mouseX, mouseY), true, selected);
-        zones.add(new Zone(x, y, w, h, tooltip, selected ? null : action));
-    }
-
-    @FunctionalInterface
-    private interface IconPainter {
-        void paint(int centerX, int centerY, int color);
-    }
-
-    /** Draws a unified beveled button with a crisp pixel-art glyph centered inside. */
-    private void iconZone(GuiGraphicsExtractor g, int mouseX, int mouseY, int x, int y, int w, int h, @Nullable Component tooltip,
-        ClickAction action, boolean selected, IconPainter painter) {
-        boolean hover = inside(x, y, w, h, mouseX, mouseY);
-        drawIconButton(g, x, y, w, h, hover, true, selected);
-        painter.paint(x + w / 2, y + h / 2, hover ? 0xFFFFFFFF : TEXT_LIGHT);
-        zones.add(new Zone(x, y, w, h, tooltip, selected ? null : action));
-    }
-
-    // ------------------------------------------------------------------------------------------------------------
-    // Input and tooltips
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
-            for (Zone zone : zones) {
-                if (zone.action() != null && inside(zone.x(), zone.y(), zone.w(), zone.h(), event.x(), event.y())) {
+        if (event.button() == 0 && hasInfusion()) {
+            for (int i = 0; i < STATS.length; i++) {
+                if (inside(BAR_X - 1, FIRST_STAT_Y + i * 15 - 2, BAR_WIDTH + 2, 12, event.x(), event.y())) {
+                    int x = Math.clamp((int) event.x() - leftPos - BAR_X, 0, BAR_WIDTH - 1);
+                    int value = Math.round(100f * x / (BAR_WIDTH - 1));
+                    sendButton(EncoderMenu.BTN_STAT_SET + i * 101 + value);
                     clickSound();
-                    double rel = (event.x() - leftPos - zone.x()) / Math.max(1, zone.w());
-                    zone.action().click(rel);
                     return true;
                 }
             }
         }
         return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        super.extractTooltip(g, mouseX, mouseY);
-        if (hoveredSlot != null && hoveredSlot.hasItem()) {
-            return;
-        }
-        for (Zone zone : zones) {
-            if (zone.tooltip() != null && inside(zone.x(), zone.y(), zone.w(), zone.h(), mouseX, mouseY)) {
-                tooltip(g, zone.tooltip(), mouseX, mouseY);
-                return;
-            }
-        }
-        if (inside(14, 40, 16, 16, mouseX, mouseY) && menu.getSlot(EncoderMenu.SLOT_SAMPLE).getItem().isEmpty()) {
-            tooltip(g, Component.translatable("gui.ae2apotheotic.sample.tooltip"), mouseX, mouseY);
-        } else if (inside(24, 133, 16, 16, mouseX, mouseY) && menu.getSlot(EncoderMenu.SLOT_BLANK).getItem().isEmpty()) {
-            tooltip(g, Component.translatable("gui.ae2apotheotic.blank.tooltip"), mouseX, mouseY);
-        }
     }
 }

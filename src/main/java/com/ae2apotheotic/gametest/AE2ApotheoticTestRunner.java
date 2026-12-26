@@ -5,10 +5,13 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.core.definitions.AEItems;
+import com.ae2apotheotic.AE2Apotheotic;
 import com.ae2apotheotic.blockentity.EncoderBlockEntity;
 import com.ae2apotheotic.blockentity.GemProviderBlockEntity;
 import com.ae2apotheotic.blockentity.InfusionProviderBlockEntity;
 import com.ae2apotheotic.menu.EncoderMenu;
+import com.ae2apotheotic.menu.GemProviderMenu;
+import com.ae2apotheotic.menu.ProviderMenu;
 import com.ae2apotheotic.network.TransferRecipePayload;
 import com.ae2apotheotic.pattern.GemCrushEncoding;
 import com.ae2apotheotic.pattern.GemCrushPattern;
@@ -50,12 +53,14 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -220,7 +225,8 @@ public final class AE2ApotheoticTestRunner {
     public static void runAllTests() {
         results.clear();
         log("=================================================");
-        log("    AE2 Apotheotic Automation Test Suite (v2.2.0)");
+        var version = ModList.get().getModContainerById(AE2Apotheotic.MODID).orElseThrow().getModInfo().getVersion();
+        log("    AE2 Apotheotic Automation Test Suite (v" + version + ")");
         log("=================================================");
 
         boolean mutate = Boolean.getBoolean("ae2apotheotic.mutateTests");
@@ -718,12 +724,53 @@ public final class AE2ApotheoticTestRunner {
             serverLevel.setBlock(encPos, Blocks.AIR.defaultBlockState(), 3);
         });
 
+        runTest("Machine menu slot layouts", () -> {
+            var inventory = Minecraft.getInstance().player.getInventory();
+            var encoder = new EncoderMenu(1, inventory,
+                new EncoderBlockEntity(BlockPos.ZERO, ModRegistry.PATTERN_ENCODER.get().defaultBlockState()));
+            for (int mode : new int[] { EncoderBlockEntity.MODE_UPGRADE, EncoderBlockEntity.MODE_CRUSH, EncoderBlockEntity.MODE_INFUSION }) {
+                encoder.setData(EncoderMenu.D_MODE, mode);
+                checkLayout(encoder, EncoderMenu.HEIGHT, mode == EncoderBlockEntity.MODE_UPGRADE ? 7 : 5);
+            }
+            var gems = new GemProviderMenu(2, inventory,
+                new GemProviderBlockEntity(BlockPos.ZERO, ModRegistry.GEM_PROVIDER.get().defaultBlockState()));
+            gems.selectLocally(GemProviderMenu.BULK);
+            checkLayout(gems, GemProviderMenu.HEIGHT, 27);
+            for (int i = 1; i < gems.categoryCount(); i++) {
+                gems.selectLocally(i);
+                int firstTier = gems.categoryGem(i).getMinPurity().ordinal();
+                checkLayout(gems, GemProviderMenu.HEIGHT, 6 - firstTier);
+            }
+            var infusion = new ProviderMenu(3, inventory,
+                new InfusionProviderBlockEntity(BlockPos.ZERO, ModRegistry.INFUSION_PROVIDER.get().defaultBlockState()));
+            checkLayout(infusion, ProviderMenu.HEIGHT, 9);
+        });
+
         long passCount = results.stream().filter(s -> s.startsWith("[PASS]")).count();
         long failCount = results.stream().filter(s -> s.startsWith("[FAIL]")).count();
 
         log("=================================================");
         log("  HOST RUN SUMMARY: " + passCount + " PASSED, " + failCount + " FAILED");
         log("=================================================");
+    }
+
+    private static void checkLayout(AbstractContainerMenu menu, int height, int machineSlots) {
+        assertTrue(height <= 240, "Menu fits the minimum GUI height");
+        var active = menu.slots.stream().filter(slot -> slot.isActive()).toList();
+        assertEqual(active.size(), machineSlots + 36, "Active machine and inventory slots");
+        for (int i = 0; i < active.size(); i++) {
+            var slot = active.get(i);
+            assertTrue(slot.x >= 1 && slot.x + 17 <= 176 && slot.y >= 1 && slot.y + 17 <= height, "Slot within frame");
+            for (int j = 0; j < i; j++) {
+                var other = active.get(j);
+                assertTrue(Math.abs(slot.x - other.x) >= 18 || Math.abs(slot.y - other.y) >= 18, "Separate slot hitboxes");
+            }
+            if (i >= machineSlots) {
+                int index = i - machineSlots;
+                assertEqual(slot.x, 8 + index % 9 * 18, "Inventory column");
+                assertEqual(slot.y, index < 27 ? height - 84 + index / 9 * 18 : height - 26, "Inventory row");
+            }
+        }
     }
 
     public static void runMultiplayerTests() {

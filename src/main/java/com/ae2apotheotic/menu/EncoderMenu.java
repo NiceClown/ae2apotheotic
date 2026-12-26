@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 public class EncoderMenu extends AbstractContainerMenu {
+    public static final int HEIGHT = 236;
     // ---- buttons (sent with the vanilla container button packet) ----
     public static final int BTN_MODE = 0; // + mode (0..2)
     public static final int BTN_PURITY_PREV = 3;
@@ -109,21 +110,21 @@ public class EncoderMenu extends AbstractContainerMenu {
         this.player = inventory.player;
         this.pos = pos;
 
-        addSlot(new Slots.Filtered(machine, EncoderBlockEntity.SLOT_SAMPLE, 14, 40,
+        addSlot(new Slots.Filtered(machine, EncoderBlockEntity.SLOT_SAMPLE, 8, 22,
             s -> EncoderBlockEntity.isValidForSlot(EncoderBlockEntity.SLOT_SAMPLE, s), 1));
-        addSlot(new Slots.Filtered(machine, EncoderBlockEntity.SLOT_BLANK, 24, 133,
+        addSlot(new Slots.Filtered(machine, EncoderBlockEntity.SLOT_BLANK, 8, 120,
             s -> EncoderBlockEntity.isValidForSlot(EncoderBlockEntity.SLOT_BLANK, s), 64));
-        addSlot(new Slots.Filtered(machine, EncoderBlockEntity.SLOT_OUTPUT, 168, 133,
+        addSlot(new Slots.Filtered(machine, EncoderBlockEntity.SLOT_OUTPUT, 152, 120,
             s -> EncoderBlockEntity.isValidForSlot(EncoderBlockEntity.SLOT_OUTPUT, s), 1));
 
-        addSlot(new Slots.Display(preview, PREVIEW_INPUT, 44, 66, () -> mode() != EncoderBlockEntity.MODE_INFUSION));
-        addSlot(new Slots.Display(preview, PREVIEW_LEFT, 78, 66, () -> mode() == EncoderBlockEntity.MODE_UPGRADE));
-        addSlot(new Slots.Display(preview, PREVIEW_RIGHT, 112, 66, () -> mode() == EncoderBlockEntity.MODE_UPGRADE));
-        addSlot(new Slots.Display(preview, PREVIEW_RIGHT, 158, 40, () -> mode() == EncoderBlockEntity.MODE_INFUSION));
-        addSlot(new Slots.Display(preview, PREVIEW_RESULT, 176, 66, () -> mode() != EncoderBlockEntity.MODE_INFUSION));
-        addSlot(new Slots.Display(preview, PREVIEW_RESULT, 182, 40, () -> mode() == EncoderBlockEntity.MODE_INFUSION));
+        addSlot(new Slots.Display(preview, PREVIEW_INPUT, 11, 63, () -> mode() != EncoderBlockEntity.MODE_INFUSION));
+        addSlot(new Slots.Display(preview, PREVIEW_LEFT, 44, 63, () -> mode() == EncoderBlockEntity.MODE_UPGRADE));
+        addSlot(new Slots.Display(preview, PREVIEW_RIGHT, 92, 63, () -> mode() == EncoderBlockEntity.MODE_UPGRADE));
+        addSlot(new Slots.Display(preview, PREVIEW_RIGHT, 110, 22, () -> mode() == EncoderBlockEntity.MODE_INFUSION));
+        addSlot(new Slots.Display(preview, PREVIEW_RESULT, 146, 63, () -> mode() != EncoderBlockEntity.MODE_INFUSION));
+        addSlot(new Slots.Display(preview, PREVIEW_RESULT, 148, 22, () -> mode() == EncoderBlockEntity.MODE_INFUSION));
 
-        addStandardInventorySlots(inventory, 24, 166);
+        addStandardInventorySlots(inventory, 8, HEIGHT - 84);
         addDataSlots(data);
         refresh();
     }
@@ -344,6 +345,10 @@ public class EncoderMenu extends AbstractContainerMenu {
 
     public int xpCost() {
         return (data.get(D_XP_COST) & 0xFFFF) | ((data.get(D_XP_COST + 1) & 0xFFFF) << 16);
+    }
+
+    public int resultCount() {
+        return preview.getItem(PREVIEW_RESULT).getCount();
     }
 
     public boolean canEncode() {

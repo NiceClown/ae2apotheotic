@@ -1,4 +1,4 @@
-﻿---
+---
 navigation:
   parent: ae2apotheotic/index.md
   title: Infusion Pattern Provider
@@ -28,7 +28,7 @@ It acts as a standard ME network device: requires 1 channel, connects via cable 
    * **Raven's Enchanting Table** (recommended): The table uses the exact stats stored inside the encoded pattern card.
    * **Standard Apothic Enchanting Table:** Stats are determined by bookshelves surrounding the table. Crafting jobs execute only if surrounding shelves meet or exceed the required Eterna, Quanta, and Arcana.
 2. Connect the provider to your ME network with an ME Cable.
-3. The GUI will indicate **"Table: Raven"** (green) or **"Table: shelf stats"** (yellow).
+3. Look for **Raven** or **Shelves** beside the network status. The nine pattern slots are in the row below.
 
 <br clear="all" />
 
@@ -56,7 +56,7 @@ Enchanting table infusions require experience points based on the recipe's Etern
 
 ### 2. Internal XP Buffer
 * If ME network XP is insufficient or unavailable, experience is paid from the provider's internal buffer (default capacity: 1,000,000 points).
-* Manageable in the GUI via **"+1 lvl"**, **"+All"**, and **"Take"** buttons.
+* The bar under the patterns shows how full the buffer is. Use **+1 lvl** or **+All** to deposit XP and **Take** to withdraw the stored XP.
 * Fluid pipes can also pump liquid experience directly into the block from any face.
 
 ### 3. Adjacent Fluid Tanks
